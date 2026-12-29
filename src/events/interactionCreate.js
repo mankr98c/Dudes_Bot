@@ -18,6 +18,7 @@ const { handlePollButton } = require('../commands/poll');
 const { handleGiveawayButton } = require('../commands/giveaway');
 const { handleTriviaButton } = require('../commands/trivia');
 const { handleTicketButton } = require('../commands/tickets');
+const { handleTournamentButton } = require('../commands/tournament');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -153,6 +154,17 @@ module.exports = {
         } catch (err) {
           console.error('[TICKET BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to process ticket action.');
+        }
+        return;
+      }
+
+      // C5. Tournament Buttons
+      if (customId.startsWith('tourney_')) {
+        try {
+          await handleTournamentButton(interaction);
+        } catch (err) {
+          console.error('[TOURNAMENT BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update tournament signup.');
         }
         return;
       }

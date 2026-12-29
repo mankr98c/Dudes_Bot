@@ -3,6 +3,7 @@ const db = require('../db');
 const { awardXP } = require('../utils/xp');
 const { resolveChannel } = require('../utils/settings');
 const { checkAutoMod } = require('../utils/automod');
+const { getAfk, clearAfk } = require('../commands/afk');
 
 module.exports = {
   name: Events.MessageCreate,
@@ -14,6 +15,33 @@ module.exports = {
     // 0. AutoMod protection (phishing, invite spam, mass mentions)
     const blocked = await checkAutoMod(message);
     if (blocked) return;
+
+    // 0b. AFK auto-clear & mention auto-reply
+    try {
+      const ownAfk = await clearAfk(guild.id, message.author.id);
+      if (ownAfk) {
+        const mins = Math.max(1, Math.round((Date.now() - ownAfk.since) / 60000));
+        const wb = await message.reply({
+          content: `👋 Welcome back! I removed your AFK status (away ~**${mins} min**).`,
+          allowedMentions: { repliedUser: false }
+        }).catch(() => null);
+        if (wb) setTimeout(() => wb.delete().catch(() => {}), 6000);
+      }
+      if (message.mentions.users.size > 0) {
+        for (const [uid, u] of message.mentions.users) {
+          if (u.bot || uid === message.author.id) continue;
+          const afk = await getAfk(guild.id, uid);
+          if (afk) {
+            const note = await message.reply({
+              content: `💤 **${u.username}** is AFK: *${afk.reason}* (since <t:${Math.floor(afk.since / 1000)}:R>)`,
+              allowedMentions: { repliedUser: false }
+            }).catch(() => null);
+            if (note) setTimeout(() => note.delete().catch(() => {}), 10000);
+            break;
+          }
+        }
+      }
+    } catch {}
 
     // 1. Award Text XP (15–25 XP per message, 60s cooldown)
     if (member) {

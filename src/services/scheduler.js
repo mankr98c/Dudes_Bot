@@ -312,6 +312,35 @@ async function processDailyAndWeekly(client) {
   }
 }
 
+async function processReminders(client) {
+  if (!db.isDBReady()) return;
+  const res = await db.query(
+    `SELECT * FROM reminders WHERE sent = FALSE AND remind_at <= $1 LIMIT 20`,
+    [Date.now()]
+  );
+  for (const r of res.rows) {
+    await db.query('UPDATE reminders SET sent = TRUE WHERE id = $1', [r.id]);
+    const text = `⏰ **Reminder:** ${r.message}`;
+    let delivered = false;
+    try {
+      const user = await client.users.fetch(r.user_id).catch(() => null);
+      if (user) {
+        await user.send(text);
+        delivered = true;
+      }
+    } catch {}
+    if (!delivered) {
+      const ch = await client.channels.fetch(r.channel_id).catch(() => null);
+      if (ch && ch.isTextBased()) {
+        await ch.send({
+          content: `<@${r.user_id}> ${text}`,
+          allowedMentions: { users: [r.user_id] }
+        }).catch(() => {});
+      }
+    }
+  }
+}
+
 function startScheduler(client) {
   if (timer) return;
   timer = setInterval(async () => {
@@ -323,6 +352,7 @@ function startScheduler(client) {
       await processEvents(client);
       await closeFinishedPolls(client);
       await endFinishedGiveaways(client);
+      await processReminders(client);
       await awardVoiceXP(client);
       await updateMemberCounters(client);
       if (minuteCounter % 15 === 0) {
@@ -341,4 +371,11 @@ function startScheduler(client) {
   console.log('[SCHEDULER] Background scheduler started (60s interval; feeds every 15m; daily/weekly every 60m).');
 }
 
-module.exports = { startScheduler };
+function stopScheduler() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+}
+
+module.exports = { startScheduler, stopScheduler };

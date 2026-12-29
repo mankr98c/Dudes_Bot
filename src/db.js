@@ -66,6 +66,11 @@ async function initDB() {
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS news_channel_id TEXT;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS anime_channel_id TEXT;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS alerts_channel_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS starboard_channel_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS starboard_threshold INTEGER DEFAULT 3;
+
+      ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS custom_name BOOLEAN DEFAULT FALSE;
+      ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS last_renamed_at BIGINT DEFAULT 0;
 
       CREATE TABLE IF NOT EXISTS user_xp (
         guild_id TEXT NOT NULL,
@@ -242,6 +247,50 @@ async function initDB() {
         last_item_id TEXT,
         created_at BIGINT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS starboard (
+        source_message_id TEXT PRIMARY KEY,
+        starboard_message_id TEXT NOT NULL,
+        guild_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        stars INTEGER NOT NULL DEFAULT 0,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS afk_users (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        reason TEXT,
+        since BIGINT NOT NULL,
+        PRIMARY KEY (guild_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS reminders (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        message TEXT NOT NULL,
+        remind_at BIGINT NOT NULL,
+        sent BOOLEAN DEFAULT FALSE,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS tournaments (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        message_id TEXT,
+        host_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        game TEXT NOT NULL,
+        max_players INTEGER NOT NULL DEFAULT 8,
+        players JSONB NOT NULL DEFAULT '[]'::jsonb,
+        rounds JSONB NOT NULL DEFAULT '[]'::jsonb,
+        status TEXT NOT NULL DEFAULT 'open',
+        champion_id TEXT,
+        created_at BIGINT NOT NULL
+      );
     `);
 
     ready = true;
@@ -263,9 +312,18 @@ async function query(text, params = []) {
   return pool.query(text, params);
 }
 
+async function closeDB() {
+  if (pool) {
+    await pool.end().catch(() => {});
+    pool = null;
+    ready = false;
+  }
+}
+
 module.exports = {
   initDB,
   isDBReady,
   query,
+  closeDB,
   getPool: () => pool
 };

@@ -86,14 +86,16 @@ async function saveTempChannel(data) {
   if (db.isDBReady()) {
     try {
       await db.query(
-        `INSERT INTO temp_channels (channel_id, guild_id, owner_id, control_message_id, is_locked, is_hidden, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO temp_channels (channel_id, guild_id, owner_id, control_message_id, is_locked, is_hidden, custom_name, last_renamed_at, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (channel_id)
          DO UPDATE SET
            owner_id = EXCLUDED.owner_id,
            control_message_id = EXCLUDED.control_message_id,
            is_locked = EXCLUDED.is_locked,
-           is_hidden = EXCLUDED.is_hidden`,
+           is_hidden = EXCLUDED.is_hidden,
+           custom_name = EXCLUDED.custom_name,
+           last_renamed_at = EXCLUDED.last_renamed_at`,
         [
           data.channelId,
           data.guildId,
@@ -101,6 +103,8 @@ async function saveTempChannel(data) {
           data.controlMessageId || null,
           Boolean(data.isLocked),
           Boolean(data.isHidden),
+          Boolean(data.customName),
+          Number(data.lastRenamedAt || 0),
           data.createdAt || Date.now()
         ]
       );
@@ -124,6 +128,8 @@ async function getTempChannel(channelId) {
           controlMessageId: row.control_message_id,
           isLocked: Boolean(row.is_locked),
           isHidden: Boolean(row.is_hidden),
+          customName: Boolean(row.custom_name),
+          lastRenamedAt: Number(row.last_renamed_at || 0),
           createdAt: Number(row.created_at)
         };
         tempChannels.set(channelId, data);
@@ -294,6 +300,9 @@ async function handleVoiceModal(interaction) {
     const rawName = interaction.fields.getTextInputValue('room_name').trim();
     const newName = rawName.startsWith('🎮') ? rawName : `🎮・${rawName}`;
     await channel.setName(newName.slice(0, 100));
+    meta.customName = true;
+    meta.lastRenamedAt = Date.now();
+    await saveTempChannel(meta);
     await refreshControlMessage(channel, meta);
     return interaction.editReply({ content: `✏️ Room renamed to **${newName}**.` });
   }

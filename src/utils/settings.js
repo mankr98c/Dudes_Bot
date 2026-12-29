@@ -23,6 +23,8 @@ const DEFAULT_SETTINGS = (guildId) => ({
   news_channel_id: null,
   anime_channel_id: null,
   alerts_channel_id: null,
+  starboard_channel_id: null,
+  starboard_threshold: 3,
   updated_at: 0
 });
 
@@ -45,7 +47,9 @@ const ALLOWED_COLUMNS = new Set([
   'last_clip_winner_week',
   'news_channel_id',
   'anime_channel_id',
-  'alerts_channel_id'
+  'alerts_channel_id',
+  'starboard_channel_id',
+  'starboard_threshold'
 ]);
 
 async function getSettings(guildId) {

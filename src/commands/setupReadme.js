@@ -45,7 +45,11 @@ function buildReadmeEmbeds() {
       '• **`/trivia`** — Gaming & anime trivia (**+50 coins & +35 XP**).\n' +
       '• **`/quote add | random | list`** — Save legendary VC moments.\n' +
       '• **`/birthday set | list | clear`** — Automatic yearly birthday shoutouts.\n' +
-      '• **Clips & Suggestions** — Posts in `#clips-and-highlights` & `#suggestions` automatically get `⬆️`/`⬇️` voting + discussion threads, with Sunday **Clip of the Week** announcements!'
+      '• **`/afk [reason]`** — Auto-reply when pinged while away.\n' +
+      '• **`/remind me | list`** — Personal reminders (DM or channel ping).\n' +
+      '• **`/tournament create | start | win`** — Single-elimination game night brackets.\n' +
+      '• **`/help`** — Private quick command reference for any member.\n' +
+      '• **Clips, Suggestions & Starboard** — Posts in `#clips-and-highlights` / `#suggestions` get `⬆️`/`⬇️` voting + threads, and ⭐ reactions send top messages to `#hall-of-fame`!'
     );
 
   const staff = new EmbedBuilder()

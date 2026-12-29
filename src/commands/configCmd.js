@@ -30,7 +30,8 @@ module.exports = {
               { name: '⭐ Level-Up Announcements', value: 'level_up_channel_id' },
               { name: '🌙 Daily Check-In Channel', value: 'daily_checkin_channel_id' },
               { name: '📰 Game News Channel', value: 'news_channel_id' },
-              { name: '⛩️ Anime Channel', value: 'anime_channel_id' }
+              { name: '⛩️ Anime Channel', value: 'anime_channel_id' },
+              { name: '⭐ Starboard / Hall of Fame', value: 'starboard_channel_id' }
             )
         )
         .addChannelOption(o =>
@@ -69,6 +70,12 @@ module.exports = {
         )
     )
     .addSubcommand(sub =>
+      sub
+        .setName('set-starboard-threshold')
+        .setDescription('Set how many ⭐ reactions put a message in Hall of Fame')
+        .addIntegerOption(o => o.setName('stars').setDescription('Minimum ⭐ count (2–20)').setRequired(true).setMinValue(2).setMaxValue(20))
+    )
+    .addSubcommand(sub =>
       sub.setName('create-counter').setDescription('Create a locked voice channel that displays live member count')
     ),
 
@@ -95,7 +102,8 @@ module.exports = {
           { name: '🎭 Auto-Role', value: s.auto_role_id ? `<@&${s.auto_role_id}>` : '_Disabled_', inline: true },
           { name: '🛡️ AutoMod', value: s.automod_enabled ? '✅ Enabled' : '❌ Disabled', inline: true },
           { name: '🏅 Level Roles', value: s.level_roles_enabled ? '✅ Enabled' : '❌ Disabled', inline: true },
-          { name: '✨ Genshin Region', value: (s.genshin_region || 'asia').toUpperCase(), inline: true }
+          { name: '✨ Genshin Region', value: (s.genshin_region || 'asia').toUpperCase(), inline: true },
+          { name: '⭐ Starboard', value: `${fmtCh(s.starboard_channel_id)} (${s.starboard_threshold || 3}⭐)`, inline: true }
         )
         .setTimestamp();
       return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
@@ -130,6 +138,12 @@ module.exports = {
       const region = interaction.options.getString('region');
       await updateSetting(guild.id, 'genshin_region', region);
       return interaction.reply({ content: `✅ Default Genshin region set to **${region.toUpperCase()}**.`, flags: MessageFlags.Ephemeral });
+    }
+
+    if (sub === 'set-starboard-threshold') {
+      const stars = interaction.options.getInteger('stars');
+      await updateSetting(guild.id, 'starboard_threshold', stars);
+      return interaction.reply({ content: `✅ Starboard threshold set to **${stars} ⭐**.`, flags: MessageFlags.Ephemeral });
     }
 
     if (sub === 'create-counter') {

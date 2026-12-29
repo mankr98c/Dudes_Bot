@@ -2,11 +2,15 @@ const fs = require('fs');
 const path = require('path');
 const { Client, Collection, GatewayIntentBits, Partials } = require('discord.js');
 const config = require('./config');
+const { stopScheduler } = require('./services/scheduler');
+const { stopDashboard } = require('./web/server');
+const { closeDB } = require('./db');
 
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildPresences,
     GatewayIntentBits.GuildVoiceStates,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.GuildMessageReactions,
@@ -51,7 +55,28 @@ for (const file of eventFiles) {
 }
 
 // ----------------------------------------------------
-// 3. Connect to Discord Gateway
+// 3. Graceful Shutdown (prevents Railway SIGTERM noise)
+// ----------------------------------------------------
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[SHUTDOWN] Received ${signal}, shutting down cleanly...`);
+  try {
+    stopScheduler();
+    await stopDashboard();
+    await closeDB();
+    client.destroy();
+  } catch (err) {
+    console.error('[SHUTDOWN ERROR]', err.message);
+  }
+  process.exit(0);
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+// ----------------------------------------------------
+// 4. Connect to Discord Gateway
 // ----------------------------------------------------
 if (!config.token) {
   console.error('\n❌ [ERROR] DISCORD_TOKEN is missing in your .env file!');
@@ -61,5 +86,5 @@ if (!config.token) {
 
 client.login(config.token).catch(err => {
   console.error('\n❌ [LOGIN FAILED] Could not log in to Discord:', err.message);
-  console.log('👉 Please verify that your bot token is correct in .env and Privileged Gateway Intents (Server Members, Message Content) are enabled in Discord Developer Portal.\n');
+  console.log('👉 Please verify that your bot token is correct in .env and Privileged Gateway Intents (Presence, Server Members, Message Content) are enabled in Discord Developer Portal.\n');
 });
