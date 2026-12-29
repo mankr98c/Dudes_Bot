@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE DUDES — Server Hub</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #131823;
+      --border: #232b3d;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #5865f2;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --pink: #e11d48;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #18203a 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 64px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-bottom: 24px;
+      padding: 18px 22px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand img { width: 52px; height: 52px; border-radius: 14px; background: #1e2638; }
+    .brand h1 { font-size: 1.45rem; letter-spacing: 0.4px; }
+    .brand p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34,197,94,.3);
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px; margin-bottom: 22px;
+    }
+    .stat {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    }
+    .stat .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat .val { font-size: 1.55rem; font-weight: 700; margin-top: 4px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 15px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .panel h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); gap: 10px;
+    }
+    .row:last-child { border-bottom: none; }
+    .sub { color: var(--muted); font-size: 0.82rem; }
+    .badge {
+      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+      background: rgba(88,101,242,.18); color: #a5b4fc;
+    }
+    .badge.win { background: rgba(34,197,94,.16); color: var(--green); }
+    .badge.loss { background: rgba(225,29,72,.18); color: #fb7185; }
+    .tag { display: inline-block; background: #1e2638; border: 1px solid var(--border); padding: 4px 8px; border-radius: 7px; font-size: 0.78rem; margin: 4px 4px 0 0; }
+    .hidden { display: none; }
+    .empty { color: var(--muted); padding: 20px 0; text-align: center; }
+    .sort-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+    .sort-btn { background: #1a2130; color: var(--muted); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; }
+    .sort-btn.active { background: var(--cyan); color: #06101b; border-color: var(--cyan); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <img id="serverIcon" src="" alt="" />
+        <div>
+          <h1 id="serverName">THE DUDES</h1>
+          <p>Gaming &amp; Community Hub • Live Bot Dashboard</p>
+        </div>
+      </div>
+      <div class="pill" id="statusPill">● Connecting...</div>
+    </header>
+
+    <section class="stats" id="statsBar"></section>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="leaderboard">🏆 Leaderboard</button>
+      <button class="tab" data-tab="profiles">🎮 Gamer Profiles</button>
+      <button class="tab" data-tab="events">🍿 Events &amp; Giveaways</button>
+      <button class="tab" data-tab="matches">📈 Match History</button>
+      <button class="tab" data-tab="quotes">💬 Quote Wall</button>
+    </div>
+
+    <section id="tab-leaderboard" class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h2>Top Members</h2>
+        <div class="sort-bar">
+          <button class="sort-btn active" data-sort="xp">Total XP</button>
+          <button class="sort-btn" data-sort="voice">Voice Time</button>
+        </div>
+      </div>
+      <div id="leaderboardBody"><div class="empty">Loading...</div></div>
+    </section>
+
+    <section id="tab-profiles" class="hidden">
+      <div class="grid" id="profilesBody"></div>
+    </section>
+
+    <section id="tab-events" class="hidden">
+      <div class="grid">
+        <div class="panel"><h2>🍿 Upcoming &amp; Recent Events</h2><div id="eventsBody"></div></div>
+        <div class="panel"><h2>🎉 Giveaways</h2><div id="giveawaysBody"></div></div>
+      </div>
+    </section>
+
+    <section id="tab-matches" class="panel hidden">
+      <h2>📈 Recent Matches</h2>
+      <div id="matchesBody"></div>
+    </section>
+
+    <section id="tab-quotes" class="hidden">
+      <div class="grid" id="quotesBody"></div>
+    </section>
+  </div>
+
+  <script>
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmtDate = (ms) => new Date(Number(ms)).toLocaleString();
+
+    async function loadOverview() {
+      const d = await fetch('/api/overview').then(r => r.json());
+      document.getElementById('serverName').textContent = d.name || 'THE DUDES';
+      if (d.icon) document.getElementById('serverIcon').src = d.icon;
+      const pill = document.getElementById('statusPill');
+      pill.textContent = d.dbReady ? '● Bot & DB Online' : '● Bot Online (No DB)';
+      const items = [
+        ['Members', d.members ?? 0],
+        ['Boosts', d.boosts ?? 0],
+        ['Events', d.upcomingEvents ?? 0],
+        ['Giveaways', d.activeGiveaways ?? 0],
+        ['Matches', d.matches ?? 0],
+        ['Quotes', d.quotes ?? 0],
+        ['AutoMod', d.automod ? 'ON' : 'OFF'],
+        ['Genshin', d.genshinRegion || 'ASIA']
+      ];
+      document.getElementById('statsBar').innerHTML = items.map(([l, v]) =>
+        `<div class="stat"><div class="label">${esc(l)}</div><div class="val">${esc(v)}</div></div>`
+      ).join('');
+    }
+
+    async function loadLeaderboard(sort = 'xp') {
+      const rows = await fetch('/api/leaderboard?sort=' + sort).then(r => r.json());
+      const el = document.getElementById('leaderboardBody');
+      if (!rows.length) { el.innerHTML = '<div class="empty">No XP recorded yet — chat or hop in VC!</div>'; return; }
+      el.innerHTML = rows.map((r, i) => `
+        <div class="row">
+          <div>
+            <strong>#${i + 1} ${esc(r.name)}</strong>
+            <div class="sub">Level ${r.level} • ${r.messages} msgs • ${(Number(r.voice_minutes)/60).toFixed(1)}h VC</div>
+          </div>
+          <span class="badge">${sort === 'voice' ? r.voice_minutes + ' min' : Number(r.xp).toLocaleString() + ' XP'}</span>
+        </div>
+      `).join('');
+    }
+
+    async function loadProfiles() {
+      const rows = await fetch('/api/profiles').then(r => r.json());
+      const el = document.getElementById('profilesBody');
+      if (!rows.length) { el.innerHTML = '<div class="panel empty">No gamer profiles yet — use /profile set!</div>'; return; }
+      el.innerHTML = rows.map(p => `
+        <div class="panel">
+          <h2>🎮 ${esc(p.name)}</h2>
+          <div class="sub">${esc(p.bio || 'Ready to squad up!')}</div>
+          <div style="margin-top:8px;">
+            ${p.riot_id ? `<span class="tag">🎯 ${esc(p.riot_id)}</span>` : ''}
+            ${p.apex_id ? `<span class="tag">🪂 ${esc(p.apex_id)}</span>` : ''}
+            ${p.genshin_uid ? `<span class="tag">✨ ${esc(p.genshin_uid)}</span>` : ''}
+            ${p.fortnite_id ? `<span class="tag">🏆 ${esc(p.fortnite_id)}</span>` : ''}
+            ${p.bgmi_id ? `<span class="tag">📱 ${esc(p.bgmi_id)}</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadEvents() {
+      const [evs, gws] = await Promise.all([
+        fetch('/api/events').then(r => r.json()),
+        fetch('/api/giveaways').then(r => r.json())
+      ]);
+      document.getElementById('eventsBody').innerHTML = evs.length ? evs.map(e => `
+        <div class="row">
+          <div>
+            <strong>${esc(e.title)}</strong>
+            <div class="sub">${esc(e.category)} • ${fmtDate(e.startsAt)} • Going: ${e.goingCount}</div>
+          </div>
+          <span class="badge">${e.started ? 'Started' : 'Upcoming'}</span>
+        </div>
+      `).join('') : '<div class="empty">No events scheduled yet.</div>';
+
+      document.getElementById('giveawaysBody').innerHTML = gws.length ? gws.map(g => `
+        <div class="row">
+          <div>
+            <strong>${esc(g.prize)}</strong>
+            <div class="sub">${g.entryCount} entries • ${g.winnersCount} winner(s) • ${fmtDate(g.endsAt)}</div>
+          </div>
+          <span class="badge">${g.ended ? 'Ended' : 'Live'}</span>
+        </div>
+      `).join('') : '<div class="empty">No giveaways yet.</div>';
+    }
+
+    async function loadMatches() {
+      const rows = await fetch('/api/matches').then(r => r.json());
+      const el = document.getElementById('matchesBody');
+      el.innerHTML = rows.length ? rows.map(m => `
+        <div class="row">
+          <div>
+            <strong>${esc(m.game)}</strong> ${m.score ? `• ${esc(m.score)}` : ''}
+            <div class="sub">${esc(m.notes || '')}</div>
+          </div>
+          <span class="badge ${m.result === 'win' ? 'win' : m.result === 'loss' ? 'loss' : ''}">${esc(m.result.toUpperCase())}</span>
+        </div>
+      `).join('') : '<div class="empty">No matches logged yet — use /match log!</div>';
+    }
+
+    async function loadQuotes() {
+      const rows = await fetch('/api/quotes').then(r => r.json());
+      const el = document.getElementById('quotesBody');
+      el.innerHTML = rows.length ? rows.map(q => `
+        <div class="panel">
+          <div style="font-size:1rem;line-height:1.45;">"${esc(q.content)}"</div>
+          <div class="sub" style="margin-top:8px;">— ${esc(q.author)} (#${q.id})</div>
+        </div>
+      `).join('') : '<div class="panel empty">No quotes saved yet — use /quote add!</div>';
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['leaderboard', 'profiles', 'events', 'matches', 'quotes'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
+        });
+      });
+    });
+
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadLeaderboard(btn.dataset.sort);
+      });
+    });
+
+    Promise.all([loadOverview(), loadLeaderboard('xp'), loadProfiles(), loadEvents(), loadMatches(), loadQuotes()]);
+  </script>
+</body>
+</html>

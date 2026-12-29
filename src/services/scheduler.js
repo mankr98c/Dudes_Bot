@@ -1,21 +1,36 @@
+const { EmbedBuilder } = require('discord.js');
 const db = require('../db');
 const { buildLFGEmbed, buildLFGComponents, activeLFGs } = require('../utils/lfgHelper');
 const { buildEventEmbed, buildEventComponents, activeEvents } = require('../commands/event');
 const { buildPollEmbed, buildPollComponents, activePolls } = require('../commands/poll');
+const { buildGiveawayEmbed, buildGiveawayComponents, activeGiveaways, pickWinners } = require('../commands/giveaway');
 const { awardXP } = require('../utils/xp');
 const { getSettings, updateSetting, resolveChannel } = require('../utils/settings');
+const { checkAllFeeds } = require('./feeds');
 
 let timer = null;
 let ticking = false;
+let minuteCounter = 0;
+
+function getISTDateInfo() {
+  const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
+  return {
+    year: ist.getUTCFullYear(),
+    month: ist.getUTCMonth() + 1,
+    day: ist.getUTCDate(),
+    hour: ist.getUTCHours(),
+    dow: ist.getUTCDay(), // 0 = Sunday
+    dateStr: `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, '0')}-${String(ist.getUTCDate()).padStart(2, '0')}`,
+    weekStr: `${ist.getUTCFullYear()}-W${Math.ceil((ist.getUTCDate() + 6 - ist.getUTCDay()) / 7)}-${ist.getUTCMonth() + 1}`
+  };
+}
 
 async function expireOldLFGs(client) {
   if (!db.isDBReady()) return;
-  const now = Date.now();
   const res = await db.query(
     `SELECT * FROM lfg_sessions WHERE status IN ('open','full') AND expires_at <= $1 LIMIT 20`,
-    [now]
+    [Date.now()]
   );
-
   for (const row of res.rows) {
     const session = {
       messageId: row.message_id,
@@ -32,62 +47,44 @@ async function expireOldLFGs(client) {
       status: 'expired',
       expiresAt: Number(row.expires_at)
     };
-
     await db.query(`UPDATE lfg_sessions SET status = 'expired' WHERE message_id = $1`, [row.message_id]);
     activeLFGs.delete(row.message_id);
-
     try {
       const ch = await client.channels.fetch(row.channel_id).catch(() => null);
       const msg = ch ? await ch.messages.fetch(row.message_id).catch(() => null) : null;
-      if (msg) {
-        await msg.edit({ embeds: [buildLFGEmbed(session)], components: buildLFGComponents(session) });
-      }
-    } catch (err) {
-      console.warn('[SCHEDULER LFG WARN]', err.message);
-    }
+      if (msg) await msg.edit({ embeds: [buildLFGEmbed(session)], components: buildLFGComponents(session) });
+    } catch {}
   }
 }
 
 async function processEvents(client) {
   if (!db.isDBReady()) return;
   const now = Date.now();
-  const fifteenMin = 15 * 60 * 1000;
-
-  // 15-minute reminders
   const remRes = await db.query(
     `SELECT * FROM events WHERE reminded = FALSE AND started = FALSE AND starts_at <= $1 AND starts_at > $2 LIMIT 20`,
-    [now + fifteenMin, now]
+    [now + 15 * 60 * 1000, now]
   );
-
   for (const row of remRes.rows) {
     await db.query(`UPDATE events SET reminded = TRUE WHERE message_id = $1`, [row.message_id]);
     const going = Array.isArray(row.going) ? row.going : JSON.parse(row.going || '[]');
     const maybe = Array.isArray(row.maybe) ? row.maybe : JSON.parse(row.maybe || '[]');
     const pingIds = [...new Set([...going, ...maybe])];
-
     const cached = activeEvents.get(row.message_id);
     if (cached) cached.reminded = true;
-
     if (pingIds.length === 0) continue;
-    try {
-      const ch = await client.channels.fetch(row.channel_id).catch(() => null);
-      if (ch) {
-        await ch.send({
-          content: `⏰ **Reminder!** **${row.title}** starts <t:${Math.floor(Number(row.starts_at) / 1000)}:R>!\n${pingIds.map(id => `<@${id}>`).join(' ')}`,
-          allowedMentions: { users: pingIds }
-        });
-      }
-    } catch (err) {
-      console.warn('[SCHEDULER EVENT REMINDER WARN]', err.message);
+    const ch = await client.channels.fetch(row.channel_id).catch(() => null);
+    if (ch) {
+      await ch.send({
+        content: `⏰ **Reminder!** **${row.title}** starts <t:${Math.floor(Number(row.starts_at) / 1000)}:R>!\n${pingIds.map(id => `<@${id}>`).join(' ')}`,
+        allowedMentions: { users: pingIds }
+      }).catch(() => {});
     }
   }
 
-  // Mark started events
   const startRes = await db.query(
     `SELECT * FROM events WHERE started = FALSE AND starts_at <= $1 LIMIT 20`,
     [now]
   );
-
   for (const row of startRes.rows) {
     await db.query(`UPDATE events SET started = TRUE WHERE message_id = $1`, [row.message_id]);
     const ev = {
@@ -106,36 +103,27 @@ async function processEvents(client) {
       started: true
     };
     activeEvents.set(row.message_id, ev);
-
-    try {
-      const ch = await client.channels.fetch(row.channel_id).catch(() => null);
-      if (ch) {
-        const msg = await ch.messages.fetch(row.message_id).catch(() => null);
-        if (msg) {
-          await msg.edit({ embeds: [buildEventEmbed(ev)], components: buildEventComponents(true) });
-        }
-        const pingIds = [...new Set(ev.going)];
-        if (pingIds.length > 0) {
-          await ch.send({
-            content: `🚀 **${ev.title}** is starting **NOW**! ${pingIds.map(id => `<@${id}>`).join(' ')}`,
-            allowedMentions: { users: pingIds }
-          });
-        }
+    const ch = await client.channels.fetch(row.channel_id).catch(() => null);
+    if (ch) {
+      const msg = await ch.messages.fetch(row.message_id).catch(() => null);
+      if (msg) await msg.edit({ embeds: [buildEventEmbed(ev)], components: buildEventComponents(true) }).catch(() => {});
+      const pingIds = [...new Set(ev.going)];
+      if (pingIds.length > 0) {
+        await ch.send({
+          content: `🚀 **${ev.title}** is starting **NOW**! ${pingIds.map(id => `<@${id}>`).join(' ')}`,
+          allowedMentions: { users: pingIds }
+        }).catch(() => {});
       }
-    } catch (err) {
-      console.warn('[SCHEDULER EVENT START WARN]', err.message);
     }
   }
 }
 
 async function closeFinishedPolls(client) {
   if (!db.isDBReady()) return;
-  const now = Date.now();
   const res = await db.query(
     `SELECT * FROM polls WHERE closed = FALSE AND ends_at IS NOT NULL AND ends_at <= $1 LIMIT 20`,
-    [now]
+    [Date.now()]
   );
-
   for (const row of res.rows) {
     const poll = {
       messageId: row.message_id,
@@ -148,29 +136,57 @@ async function closeFinishedPolls(client) {
       endsAt: Number(row.ends_at),
       closed: true
     };
-
     await db.query(`UPDATE polls SET closed = TRUE WHERE message_id = $1`, [row.message_id]);
     activePolls.set(row.message_id, poll);
-
-    try {
-      const ch = await client.channels.fetch(row.channel_id).catch(() => null);
-      if (ch) {
-        const msg = await ch.messages.fetch(row.message_id).catch(() => null);
-        if (msg) {
-          await msg.edit({ embeds: [buildPollEmbed(poll)], components: buildPollComponents(poll) });
-        }
-        const counts = poll.options.map(() => 0);
-        for (const idx of Object.values(poll.votes)) {
-          if (counts[idx] !== undefined) counts[idx]++;
-        }
-        const max = Math.max(...counts, 0);
-        const winners = max > 0 ? poll.options.filter((_, i) => counts[i] === max) : [];
-        if (winners.length > 0) {
-          await ch.send(`📊 Poll ended: **${poll.question}**\n🏆 Winner: **${winners.join(' & ')}** (${max} vote${max === 1 ? '' : 's'})`);
-        }
+    const ch = await client.channels.fetch(row.channel_id).catch(() => null);
+    if (ch) {
+      const msg = await ch.messages.fetch(row.message_id).catch(() => null);
+      if (msg) await msg.edit({ embeds: [buildPollEmbed(poll)], components: buildPollComponents(poll) }).catch(() => {});
+      const counts = poll.options.map(() => 0);
+      for (const idx of Object.values(poll.votes)) if (counts[idx] !== undefined) counts[idx]++;
+      const max = Math.max(...counts, 0);
+      const winners = max > 0 ? poll.options.filter((_, i) => counts[i] === max) : [];
+      if (winners.length > 0) {
+        await ch.send(`📊 Poll ended: **${poll.question}**\n🏆 Winner: **${winners.join(' & ')}** (${max} vote${max === 1 ? '' : 's'})`).catch(() => {});
       }
-    } catch (err) {
-      console.warn('[SCHEDULER POLL WARN]', err.message);
+    }
+  }
+}
+
+async function endFinishedGiveaways(client) {
+  if (!db.isDBReady()) return;
+  const res = await db.query(
+    `SELECT * FROM giveaways WHERE ended = FALSE AND ends_at <= $1 LIMIT 20`,
+    [Date.now()]
+  );
+  for (const row of res.rows) {
+    const gw = {
+      messageId: row.message_id,
+      channelId: row.channel_id,
+      guildId: row.guild_id,
+      hostId: row.host_id,
+      prize: row.prize,
+      winnersCount: Number(row.winners_count),
+      entries: Array.isArray(row.entries) ? row.entries : JSON.parse(row.entries || '[]'),
+      endsAt: Number(row.ends_at),
+      ended: true
+    };
+    const winners = pickWinners(gw.entries, gw.winnersCount);
+    await db.query(`UPDATE giveaways SET ended = TRUE WHERE message_id = $1`, [row.message_id]);
+    activeGiveaways.set(row.message_id, gw);
+
+    const ch = await client.channels.fetch(row.channel_id).catch(() => null);
+    if (ch) {
+      const msg = await ch.messages.fetch(row.message_id).catch(() => null);
+      if (msg) await msg.edit({ embeds: [buildGiveawayEmbed(gw, winners)], components: buildGiveawayComponents(true) }).catch(() => {});
+      if (winners.length > 0) {
+        await ch.send({
+          content: `🎉 Congratulations ${winners.map(id => `<@${id}>`).join(', ')}! You won **${gw.prize}**!`,
+          allowedMentions: { users: winners }
+        }).catch(() => {});
+      } else {
+        await ch.send(`⌛ Giveaway for **${gw.prize}** ended with no entries.`).catch(() => {});
+      }
     }
   }
 }
@@ -183,47 +199,115 @@ async function awardVoiceXP(client) {
       if (state.selfDeaf || state.serverDeaf) continue;
       const member = state.member;
       if (!member || member.user.bot) continue;
-
       try {
         const result = await awardXP(guild, member, 10, { voiceMinutes: 1 });
         if (result?.leveledUp) {
           const levelChannel = await resolveChannel(guild, 'level_up_channel_id', []);
           if (levelChannel) {
-            const bonus = result.unlockedRoles.length > 0
-              ? `\nUnlocked role(s): **${result.unlockedRoles.join(', ')}**!`
-              : '';
+            const bonus = result.unlockedRoles.length > 0 ? `\nUnlocked role(s): **${result.unlockedRoles.join(', ')}**!` : '';
             levelChannel.send({
               content: `🎉 GG <@${member.id}>! You reached **Level ${result.newLevel}** from voice chat!${bonus}`,
               allowedMentions: { users: [member.id] }
             }).catch(() => {});
           }
         }
-      } catch (err) {
-        // Ignore transient voice XP errors
-      }
+      } catch {}
     }
   }
 }
 
 async function updateMemberCounters(client) {
   const now = Date.now();
-  const tenMin = 10 * 60 * 1000;
   for (const guild of client.guilds.cache.values()) {
     const settings = await getSettings(guild.id);
     if (!settings.member_counter_channel_id) continue;
-    if (now - Number(settings.member_counter_updated_at || 0) < tenMin) continue;
-
+    if (now - Number(settings.member_counter_updated_at || 0) < 10 * 60 * 1000) continue;
     try {
       const ch = guild.channels.cache.get(settings.member_counter_channel_id)
         || await guild.channels.fetch(settings.member_counter_channel_id).catch(() => null);
       if (!ch) continue;
       const desired = `👥 Members: ${guild.memberCount}`;
-      if (ch.name !== desired) {
-        await ch.setName(desired, 'Automatic member counter update');
-      }
+      if (ch.name !== desired) await ch.setName(desired, 'Automatic member counter update');
       await updateSetting(guild.id, 'member_counter_updated_at', now);
-    } catch (err) {
-      console.warn('[COUNTER WARN]', err.message);
+    } catch {}
+  }
+}
+
+async function processBirthdays(client) {
+  if (!db.isDBReady()) return;
+  const info = getISTDateInfo();
+  const res = await db.query(
+    `SELECT * FROM birthdays WHERE month = $1 AND day = $2 AND last_announced_year < $3`,
+    [info.month, info.day, info.year]
+  );
+  for (const b of res.rows) {
+    const guild = client.guilds.cache.get(b.guild_id);
+    if (!guild) continue;
+    const ch = await resolveChannel(guild, 'welcome_channel_id', ['general', 'welcome']);
+    if (ch) {
+      await ch.send({
+        content: `🎂🎉 **Happy Birthday <@${b.user_id}>!** Everyone drop some wishes! 🥳`,
+        allowedMentions: { users: [b.user_id] }
+      }).catch(() => {});
+    }
+    await db.query(
+      `UPDATE birthdays SET last_announced_year = $1 WHERE guild_id = $2 AND user_id = $3`,
+      [info.year, b.guild_id, b.user_id]
+    );
+  }
+}
+
+async function processDailyAndWeekly(client) {
+  if (!db.isDBReady()) return;
+  const info = getISTDateInfo();
+
+  for (const guild of client.guilds.cache.values()) {
+    const settings = await getSettings(guild.id);
+
+    // Daily evening check-in (around 19:00–22:00 IST)
+    if (settings.daily_checkin_channel_id && info.hour >= 19 && settings.last_daily_checkin_date !== info.dateStr) {
+      const ch = await guild.channels.fetch(settings.daily_checkin_channel_id).catch(() => null);
+      if (ch && ch.isTextBased()) {
+        await ch.send({
+          embeds: [
+            new EmbedBuilder()
+              .setColor(0x5865F2)
+              .setTitle('🌙 Who’s hopping on tonight?')
+              .setDescription('Drop your game below or run `/lfg` to build a squad for **Valorant**, **Apex**, **Genshin**, **Fortnite**, or **BGMI**!')
+          ]
+        }).catch(() => {});
+        await updateSetting(guild.id, 'last_daily_checkin_date', info.dateStr);
+      }
+    }
+
+    // Weekly automatic Clip of the Week (Sundays at 20:00+ IST)
+    if (info.dow === 0 && info.hour >= 20 && settings.last_clip_winner_week !== info.weekStr) {
+      const clipsCh = await resolveChannel(guild, 'clips_channel_id', ['clips-and-highlights', 'clips']);
+      if (clipsCh) {
+        const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const res = await db.query(
+          `SELECT *, (upvotes - downvotes) AS score FROM clip_votes
+           WHERE guild_id = $1 AND kind = 'clip' AND created_at >= $2
+           ORDER BY score DESC, upvotes DESC LIMIT 3`,
+          [guild.id, since]
+        );
+        if (res.rows.length > 0) {
+          const medals = ['🥇', '🥈', '🥉'];
+          const lines = res.rows.map((r, i) =>
+            `${medals[i]} <@${r.author_id}> — Score **${r.score}** (⬆️ ${r.upvotes} / ⬇️ ${r.downvotes}) • [Jump](${r.jump_url})`
+          );
+          await clipsCh.send({
+            embeds: [
+              new EmbedBuilder()
+                .setColor(0xF59E0B)
+                .setTitle('🎬 Weekly Clip of the Week Winners!')
+                .setDescription(lines.join('\n\n'))
+                .setTimestamp()
+            ]
+          }).catch(() => {});
+        }
+        await updateSetting(guild.id, 'last_clip_winner_week', info.weekStr);
+      }
     }
   }
 }
@@ -233,19 +317,28 @@ function startScheduler(client) {
   timer = setInterval(async () => {
     if (ticking) return;
     ticking = true;
+    minuteCounter++;
     try {
       await expireOldLFGs(client);
       await processEvents(client);
       await closeFinishedPolls(client);
+      await endFinishedGiveaways(client);
       await awardVoiceXP(client);
       await updateMemberCounters(client);
+      if (minuteCounter % 15 === 0) {
+        await checkAllFeeds(client);
+      }
+      if (minuteCounter % 60 === 0) {
+        await processBirthdays(client);
+        await processDailyAndWeekly(client);
+      }
     } catch (err) {
       console.error('[SCHEDULER ERROR]', err.message);
     } finally {
       ticking = false;
     }
   }, 60 * 1000);
-  console.log('[SCHEDULER] Background scheduler started (60s interval).');
+  console.log('[SCHEDULER] Background scheduler started (60s interval; feeds every 15m; daily/weekly every 60m).');
 }
 
 module.exports = { startScheduler };

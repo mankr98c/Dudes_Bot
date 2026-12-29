@@ -45,8 +45,27 @@ async function initDB() {
         level_up_channel_id TEXT,
         level_roles_enabled BOOLEAN DEFAULT TRUE,
         genshin_region TEXT DEFAULT 'asia',
+        automod_enabled BOOLEAN DEFAULT TRUE,
+        ticket_category_id TEXT,
+        ticket_staff_role_id TEXT,
+        daily_checkin_channel_id TEXT,
+        last_daily_checkin_date TEXT,
+        last_clip_winner_week TEXT,
+        news_channel_id TEXT,
+        anime_channel_id TEXT,
+        alerts_channel_id TEXT,
         updated_at BIGINT DEFAULT 0
       );
+
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS automod_enabled BOOLEAN DEFAULT TRUE;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS ticket_category_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS ticket_staff_role_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS daily_checkin_channel_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS last_daily_checkin_date TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS last_clip_winner_week TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS news_channel_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS anime_channel_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS alerts_channel_id TEXT;
 
       CREATE TABLE IF NOT EXISTS user_xp (
         guild_id TEXT NOT NULL,
@@ -140,10 +159,93 @@ async function initDB() {
         jump_url TEXT,
         created_at BIGINT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS economy (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        coins INTEGER NOT NULL DEFAULT 100,
+        daily_streak INTEGER NOT NULL DEFAULT 0,
+        last_daily_at BIGINT DEFAULT 0,
+        custom_role_id TEXT,
+        PRIMARY KEY (guild_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS giveaways (
+        message_id TEXT PRIMARY KEY,
+        channel_id TEXT NOT NULL,
+        guild_id TEXT NOT NULL,
+        host_id TEXT NOT NULL,
+        prize TEXT NOT NULL,
+        winners_count INTEGER NOT NULL DEFAULT 1,
+        entries JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ends_at BIGINT NOT NULL,
+        ended BOOLEAN DEFAULT FALSE,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS quotes (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        author_id TEXT,
+        added_by TEXT NOT NULL,
+        content TEXT NOT NULL,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS birthdays (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        month INTEGER NOT NULL,
+        day INTEGER NOT NULL,
+        last_announced_year INTEGER DEFAULT 0,
+        PRIMARY KEY (guild_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS matches (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        game TEXT NOT NULL,
+        result TEXT NOT NULL,
+        score TEXT,
+        notes TEXT,
+        players JSONB NOT NULL DEFAULT '[]'::jsonb,
+        recorded_by TEXT NOT NULL,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS tickets (
+        channel_id TEXT PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        topic TEXT,
+        status TEXT NOT NULL DEFAULT 'open',
+        created_at BIGINT NOT NULL,
+        closed_at BIGINT
+      );
+
+      CREATE TABLE IF NOT EXISTS strikes (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        rule TEXT NOT NULL,
+        reason TEXT,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS tracked_feeds (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        target TEXT NOT NULL,
+        label TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        last_item_id TEXT,
+        created_at BIGINT NOT NULL
+      );
     `);
 
     ready = true;
-    console.log('[DB ONLINE] PostgreSQL connected and schema verified.');
+    console.log('[DB ONLINE] PostgreSQL connected and full schema verified.');
     return true;
   } catch (err) {
     console.error('[DB INIT ERROR] Failed to connect/initialize PostgreSQL:', err.message);

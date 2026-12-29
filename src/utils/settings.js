@@ -14,6 +14,15 @@ const DEFAULT_SETTINGS = (guildId) => ({
   level_up_channel_id: null,
   level_roles_enabled: true,
   genshin_region: 'asia',
+  automod_enabled: true,
+  ticket_category_id: null,
+  ticket_staff_role_id: null,
+  daily_checkin_channel_id: null,
+  last_daily_checkin_date: null,
+  last_clip_winner_week: null,
+  news_channel_id: null,
+  anime_channel_id: null,
+  alerts_channel_id: null,
   updated_at: 0
 });
 
@@ -27,7 +36,16 @@ const ALLOWED_COLUMNS = new Set([
   'member_counter_updated_at',
   'level_up_channel_id',
   'level_roles_enabled',
-  'genshin_region'
+  'genshin_region',
+  'automod_enabled',
+  'ticket_category_id',
+  'ticket_staff_role_id',
+  'daily_checkin_channel_id',
+  'last_daily_checkin_date',
+  'last_clip_winner_week',
+  'news_channel_id',
+  'anime_channel_id',
+  'alerts_channel_id'
 ]);
 
 async function getSettings(guildId) {

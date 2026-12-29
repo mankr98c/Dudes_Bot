@@ -2,6 +2,7 @@ const { Events } = require('discord.js');
 const db = require('../db');
 const { awardXP } = require('../utils/xp');
 const { resolveChannel } = require('../utils/settings');
+const { checkAutoMod } = require('../utils/automod');
 
 module.exports = {
   name: Events.MessageCreate,
@@ -9,6 +10,10 @@ module.exports = {
     if (!message.guild || message.author.bot || message.webhookId) return;
 
     const { guild, member, channel } = message;
+
+    // 0. AutoMod protection (phishing, invite spam, mass mentions)
+    const blocked = await checkAutoMod(message);
+    if (blocked) return;
 
     // 1. Award Text XP (15–25 XP per message, 60s cooldown)
     if (member) {

@@ -15,6 +15,9 @@ const {
 } = require('../utils/voiceControl');
 const { handleEventButton } = require('../commands/event');
 const { handlePollButton } = require('../commands/poll');
+const { handleGiveawayButton } = require('../commands/giveaway');
+const { handleTriviaButton } = require('../commands/trivia');
+const { handleTicketButton } = require('../commands/tickets');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -117,6 +120,39 @@ module.exports = {
         } catch (err) {
           console.error('[POLL BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to record your vote.');
+        }
+        return;
+      }
+
+      // C2. Giveaway Buttons
+      if (customId === 'gw_enter') {
+        try {
+          await handleGiveawayButton(interaction);
+        } catch (err) {
+          console.error('[GIVEAWAY BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update your giveaway entry.');
+        }
+        return;
+      }
+
+      // C3. Trivia Buttons
+      if (customId.startsWith('triv_')) {
+        try {
+          await handleTriviaButton(interaction);
+        } catch (err) {
+          console.error('[TRIVIA BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to submit trivia answer.');
+        }
+        return;
+      }
+
+      // C4. Ticket Buttons
+      if (customId === 'ticket_open' || customId === 'ticket_close') {
+        try {
+          await handleTicketButton(interaction);
+        } catch (err) {
+          console.error('[TICKET BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to process ticket action.');
         }
         return;
       }

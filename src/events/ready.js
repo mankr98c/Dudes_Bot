@@ -1,6 +1,7 @@
 const { ActivityType, Events } = require('discord.js');
 const { initDB } = require('../db');
 const { startScheduler } = require('../services/scheduler');
+const { startDashboard } = require('../web/server');
 
 module.exports = {
   name: Events.ClientReady,
@@ -21,5 +22,6 @@ module.exports = {
 
     await initDB();
     startScheduler(client);
+    startDashboard(client);
   }
 };
