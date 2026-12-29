@@ -1,7 +1,8 @@
 const {
   SlashCommandBuilder,
   PermissionFlagsBits,
-  EmbedBuilder
+  EmbedBuilder,
+  MessageFlags
 } = require('discord.js');
 
 module.exports = {
@@ -39,7 +40,7 @@ module.exports = {
 
     await interaction.reply({
       content: '✅ Rules embed has been posted to this channel!',
-      ephemeral: true
+      flags: MessageFlags.Ephemeral
     });
   }
 };

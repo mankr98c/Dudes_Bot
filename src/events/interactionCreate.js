@@ -1,7 +1,32 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const {
+  EmbedBuilder,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  MessageFlags,
+  PermissionFlagsBits
+} = require('discord.js');
 const config = require('../config');
 const { activeLFGs } = require('../commands/lfg');
 const { getOrCreateRole } = require('../utils/roleHelper');
+
+async function safeEphemeralReply(interaction, content) {
+  const payload = { content, flags: MessageFlags.Ephemeral };
+  try {
+    if (interaction.deferred || interaction.replied) {
+      await interaction.followUp(payload);
+    } else {
+      await interaction.reply(payload);
+    }
+  } catch (err) {
+    // Ignore expired/unknown interaction errors (10062)
+    if (err?.code === 10062) {
+      console.warn('[INTERACTION WARN] Interaction expired before a reply could be sent.');
+    } else {
+      console.error('[INTERACTION REPLY ERROR]', err);
+    }
+  }
+}
 
 module.exports = {
   name: 'interactionCreate',
@@ -17,15 +42,7 @@ module.exports = {
         await command.execute(interaction);
       } catch (error) {
         console.error(`[COMMAND ERROR] /${interaction.commandName}:`, error);
-        const replyPayload = {
-          content: '⚠️ There was an error while executing this command!',
-          ephemeral: true
-        };
-        if (interaction.replied || interaction.deferred) {
-          await interaction.followUp(replyPayload);
-        } else {
-          await interaction.reply(replyPayload);
-        }
+        await safeEphemeralReply(interaction, '⚠️ There was an error while executing this command!');
       }
       return;
     }
@@ -43,22 +60,31 @@ module.exports = {
         const roleConf = config.roles[customId];
         if (!roleConf) return;
 
+        // Acknowledge immediately so role fetch/creation can't hit Discord's 3s timeout
+        try {
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        } catch (err) {
+          if (err?.code === 10062) {
+            console.warn('[ROLE BUTTON WARN] Interaction expired before deferReply.');
+            return;
+          }
+          throw err;
+        }
+
         // Find or auto-create role on demand
-        let targetRole = await getOrCreateRole(guild, customId, roleConf);
+        const { role: targetRole } = await getOrCreateRole(guild, customId, roleConf);
 
         if (!targetRole) {
-          return interaction.reply({
-            content: `⚠️ Could not find or create the role **${roleConf.name}**. Please verify that the bot has the **Manage Roles** permission enabled!`,
-            ephemeral: true
+          return interaction.editReply({
+            content: `⚠️ Could not find or create the role **${roleConf.name}**. Please verify that the bot has the **Manage Roles** permission enabled!`
           });
         }
 
         // Check bot role hierarchy permissions
         const botMember = guild.members.me;
         if (targetRole.position >= botMember.roles.highest.position) {
-          return interaction.reply({
-            content: `⚠️ I cannot assign the **${targetRole.name}** role because it is higher than or equal to my bot role in Server Settings > Roles. Move my bot role above it!`,
-            ephemeral: true
+          return interaction.editReply({
+            content: `⚠️ I cannot assign the **${targetRole.name}** role because it is higher than or equal to my bot role in Server Settings > Roles. Move my bot role above it!`
           });
         }
 
@@ -66,22 +92,19 @@ module.exports = {
         try {
           if (member.roles.cache.has(targetRole.id)) {
             await member.roles.remove(targetRole);
-            return interaction.reply({
-              content: `❌ Removed the **${targetRole.name}** role. You will no longer receive notifications for it.`,
-              ephemeral: true
+            return interaction.editReply({
+              content: `❌ Removed the **${targetRole.name}** role. You will no longer receive notifications for it.`
             });
           } else {
             await member.roles.add(targetRole);
-            return interaction.reply({
-              content: `✅ Added the **${targetRole.name}** role! You're all set to receive notifications.`,
-              ephemeral: true
+            return interaction.editReply({
+              content: `✅ Added the **${targetRole.name}** role! You're all set to receive notifications.`
             });
           }
         } catch (err) {
           console.error('[ROLE ERROR]', err);
-          return interaction.reply({
-            content: '⚠️ Failed to update your role. Please check my bot permissions.',
-            ephemeral: true
+          return interaction.editReply({
+            content: '⚠️ Failed to update your role. Please check my bot permissions.'
           });
         }
       }
@@ -94,21 +117,15 @@ module.exports = {
         const session = activeLFGs.get(messageId);
 
         if (!session) {
-          return interaction.reply({
-            content: '⚠️ This LFG request has expired or the bot was restarted.',
-            ephemeral: true
-          });
+          return safeEphemeralReply(interaction, '⚠️ This LFG request has expired or the bot was restarted.');
         }
 
         const userId = interaction.user.id;
 
         // --- LFG CANCEL ---
         if (customId === 'lfg_cancel') {
-          if (userId !== session.hostId && !member.permissions.has('ManageMessages')) {
-            return interaction.reply({
-              content: '❌ Only the squad host can cancel this LFG request.',
-              ephemeral: true
-            });
+          if (userId !== session.hostId && !member.permissions.has(PermissionFlagsBits.ManageMessages)) {
+            return safeEphemeralReply(interaction, '❌ Only the squad host can cancel this LFG request.');
           }
 
           const cancelledEmbed = EmbedBuilder.from(interaction.message.embeds[0])
@@ -127,17 +144,11 @@ module.exports = {
         // --- LFG JOIN ---
         if (customId === 'lfg_join') {
           if (session.members.includes(userId)) {
-            return interaction.reply({
-              content: '⚠️ You are already in this squad!',
-              ephemeral: true
-            });
+            return safeEphemeralReply(interaction, '⚠️ You are already in this squad!');
           }
 
           if (session.members.length >= session.totalCapacity) {
-            return interaction.reply({
-              content: '⚠️ This squad is already full!',
-              ephemeral: true
-            });
+            return safeEphemeralReply(interaction, '⚠️ This squad is already full!');
           }
 
           session.members.push(userId);
@@ -199,17 +210,11 @@ module.exports = {
         // --- LFG LEAVE ---
         if (customId === 'lfg_leave') {
           if (!session.members.includes(userId)) {
-            return interaction.reply({
-              content: '⚠️ You are not part of this squad.',
-              ephemeral: true
-            });
+            return safeEphemeralReply(interaction, '⚠️ You are not part of this squad.');
           }
 
           if (userId === session.hostId) {
-            return interaction.reply({
-              content: '⚠️ You are the squad host! Use [Cancel] if you want to dismiss the squad.',
-              ephemeral: true
-            });
+            return safeEphemeralReply(interaction, '⚠️ You are the squad host! Use [Cancel] if you want to dismiss the squad.');
           }
 
           session.members = session.members.filter(id => id !== userId);
