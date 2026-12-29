@@ -24,6 +24,7 @@ module.exports = {
           { name: '🎯 Valorant', value: 'Valorant' },
           { name: '✨ Genshin Impact', value: 'Genshin Impact' },
           { name: '📱 BGMI', value: 'BGMI' },
+          { name: '🏆 Fortnite', value: 'Fortnite' },
           { name: '🎮 Other Game', value: 'Other' }
         )
     )
@@ -59,6 +60,7 @@ module.exports = {
       'Valorant': '🎯',
       'Genshin Impact': '✨',
       'BGMI': '📱',
+      'Fortnite': '🏆',
       'Other': '🎮'
     };
     const icon = gameIcons[game] || '🎮';

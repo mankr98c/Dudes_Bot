@@ -46,7 +46,8 @@ module.exports = {
         '• 🎯 **Valorant** — 5-Stacks & Premier comms\n' +
         '• 🪂 **Apex Legends** — Trios & Ranked grinding\n' +
         '• ✨ **Genshin Impact** — Co-op domains, boss carries & wish flex\n' +
-        '• 📱 **BGMI** — Squad games & room matches\n\n' +
+        '• 📱 **BGMI** — Squad games & room matches\n' +
+        '• 🏆 **Fortnite** — Battle Royale, Zero Build & squads\n\n' +
         '🍿 **Community:**\n' +
         '• ⛩️ **Anime Lounge** — Episode talks & watch parties\n' +
         '• 🍿 **Movie Night** — Weekend movie streams\n' +
@@ -56,7 +57,7 @@ module.exports = {
       .setFooter({ text: 'THE DUDES • Official Self-Role System' })
       .setTimestamp();
 
-    // Row 1: Game Roles (Valorant, Apex, Genshin, BGMI)
+    // Row 1: Game Roles (Valorant, Apex, Genshin, BGMI, Fortnite)
     const row1 = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId('role_valorant')
@@ -77,7 +78,12 @@ module.exports = {
         .setCustomId('role_bgmi')
         .setLabel(config.roles.role_bgmi.label)
         .setEmoji(config.roles.role_bgmi.emoji)
-        .setStyle(ButtonStyle.Secondary)
+        .setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder()
+        .setCustomId('role_fortnite')
+        .setLabel(config.roles.role_fortnite.label)
+        .setEmoji(config.roles.role_fortnite.emoji)
+        .setStyle(ButtonStyle.Primary)
     );
 
     // Row 2: Community & Ping Roles (Anime, Movie Night, Announcements)

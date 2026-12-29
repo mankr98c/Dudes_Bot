@@ -15,28 +15,28 @@ async function findRole(guild, roleConf, { refresh = true } = {}) {
     await fetchRolesOnce(guild);
   }
 
+  // Only consider assignable server roles (never @everyone or managed bot/boost/integration roles)
+  const assignable = guild.roles.cache.filter(r => r.id !== guild.id && !r.managed);
+
   // 1. Check by ID if explicitly provided in .env
   if (roleConf.id) {
-    const roleById = guild.roles.cache.get(roleConf.id);
+    const roleById = assignable.get(roleConf.id);
     if (roleById) return roleById;
   }
 
   // 2. Check by exact name match (case-insensitive)
-  const exact = guild.roles.cache.find(
+  const exact = assignable.find(
     r => r.name.toLowerCase() === roleConf.name.toLowerCase()
   );
   if (exact) return exact;
 
-  // 3. Check by aliases or partial match
+  // 3. Check by exact alias match (case-insensitive; no partial includes() so bot roles aren't matched)
   if (Array.isArray(roleConf.aliases)) {
-    for (const alias of roleConf.aliases) {
-      const match = guild.roles.cache.find(
-        r =>
-          r.name.toLowerCase() === alias.toLowerCase() ||
-          r.name.toLowerCase().includes(alias.toLowerCase())
-      );
-      if (match) return match;
-    }
+    const lowerAliases = roleConf.aliases.map(a => a.toLowerCase());
+    const aliasMatch = assignable.find(r =>
+      lowerAliases.includes(r.name.toLowerCase())
+    );
+    if (aliasMatch) return aliasMatch;
   }
 
   return null;

@@ -80,7 +80,12 @@ module.exports = {
           });
         }
 
-        // Check bot role hierarchy permissions
+        // Check bot role hierarchy & managed status
+        if (targetRole.managed) {
+          return interaction.editReply({
+            content: `⚠️ The **${targetRole.name}** role is managed by an integration/bot and cannot be assigned manually.`
+          });
+        }
         const botMember = guild.members.me;
         if (targetRole.position >= botMember.roles.highest.position) {
           return interaction.editReply({
@@ -102,9 +107,12 @@ module.exports = {
             });
           }
         } catch (err) {
-          console.error('[ROLE ERROR]', err);
+          console.error(
+            `[ROLE ERROR] Failed to update role "${targetRole.name}" (${targetRole.id}, managed=${targetRole.managed}, pos=${targetRole.position}, botPos=${botMember?.roles?.highest?.position}):`,
+            err
+          );
           return interaction.editReply({
-            content: '⚠️ Failed to update your role. Please check my bot permissions.'
+            content: `⚠️ Failed to update the **${targetRole.name}** role. Please check my bot permissions and role position.`
           });
         }
       }

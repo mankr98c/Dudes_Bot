@@ -44,6 +44,15 @@ module.exports = {
       aliases: ['bgmi', 'battlegrounds mobile india'],
       description: 'Squad matches & room tournaments'
     },
+    role_fortnite: {
+      id: process.env.ROLE_FORTNITE_ID,
+      name: 'Fortnite',
+      label: 'Fortnite',
+      emoji: '🏆',
+      color: 0x00B4D8,
+      aliases: ['fortnite', 'fn'],
+      description: 'Battle Royale, Zero Build & squads'
+    },
     role_anime: {
       id: process.env.ROLE_ANIME_ID,
       name: 'Anime Lounge',
