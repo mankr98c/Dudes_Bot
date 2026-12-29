@@ -1,19 +1,35 @@
+const { SlashCommandBuilder } = require('discord.js');
+const config = require('../config');
+const { findRole } = require('../utils/roleHelper');
 const {
-  SlashCommandBuilder,
-  EmbedBuilder,
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle
-} = require('discord.js');
+  activeLFGs,
+  buildLFGEmbed,
+  buildLFGComponents,
+  saveLFG
+} = require('../utils/lfgHelper');
 
-// Global in-memory storage for active LFG sessions
-const activeLFGs = new Map();
+const GAME_ROLE_KEYS = {
+  'Apex Legends': 'role_apex',
+  'Valorant': 'role_valorant',
+  'Genshin Impact': 'role_genshin',
+  'BGMI': 'role_bgmi',
+  'Fortnite': 'role_fortnite'
+};
+
+const GAME_ICONS = {
+  'Apex Legends': '🪂',
+  'Valorant': '🎯',
+  'Genshin Impact': '✨',
+  'BGMI': '📱',
+  'Fortnite': '🏆',
+  'Other': '🎮'
+};
 
 module.exports = {
   activeLFGs,
   data: new SlashCommandBuilder()
     .setName('lfg')
-    .setDescription('Find teammates for your game (Valorant, Apex, Genshin, etc.)')
+    .setDescription('Find teammates for your game with role auto-ping & VC link')
     .addStringOption(option =>
       option
         .setName('game')
@@ -47,6 +63,20 @@ module.exports = {
         .setName('note')
         .setDescription('Additional notes (e.g. mic required, drop your IGN)')
         .setRequired(false)
+    )
+    .addIntegerOption(option =>
+      option
+        .setName('expires_minutes')
+        .setDescription('Auto-expire after X minutes (default 60, max 240)')
+        .setRequired(false)
+        .setMinValue(5)
+        .setMaxValue(240)
+    )
+    .addBooleanOption(option =>
+      option
+        .setName('ping')
+        .setDescription('Ping the matching game role automatically? (default: true)')
+        .setRequired(false)
     ),
 
   async execute(interaction) {
@@ -54,66 +84,52 @@ module.exports = {
     const slots = interaction.options.getInteger('slots');
     const activity = interaction.options.getString('activity') || 'Casual / Any';
     const note = interaction.options.getString('note') || 'Join in!';
+    const expiresMinutes = interaction.options.getInteger('expires_minutes') || 60;
+    const shouldPing = interaction.options.getBoolean('ping') ?? true;
 
-    const gameIcons = {
-      'Apex Legends': '🪂',
-      'Valorant': '🎯',
-      'Genshin Impact': '✨',
-      'BGMI': '📱',
-      'Fortnite': '🏆',
-      'Other': '🎮'
-    };
-    const icon = gameIcons[game] || '🎮';
+    const icon = GAME_ICONS[game] || '🎮';
+    const voiceChannelId = interaction.member?.voice?.channelId || null;
 
-    const embed = new EmbedBuilder()
-      .setColor(0x00d26a)
-      .setTitle(`${icon} LFG: ${game} Party Request`)
-      .setDescription(`**${interaction.user.username}** is looking for teammates!`)
-      .addFields(
-        { name: '👑 Party Host', value: `<@${interaction.user.id}>`, inline: true },
-        { name: '🎯 Needed Slots', value: `**${slots}** player(s)`, inline: true },
-        { name: '🕹️ Activity / Rank', value: activity, inline: true },
-        { name: '👥 Current Squad (1/' + (slots + 1) + ')', value: `1. <@${interaction.user.id}> (Host)` },
-        { name: '📝 Notes', value: note }
-      )
-      .setFooter({ text: 'Click [Join Squad] below to hop in!' })
-      .setTimestamp();
+    let pingContent = '';
+    let allowedRoles = [];
+    if (shouldPing && GAME_ROLE_KEYS[game]) {
+      const roleConf = config.roles[GAME_ROLE_KEYS[game]];
+      if (roleConf) {
+        const role = await findRole(interaction.guild, roleConf, { refresh: false });
+        if (role) {
+          pingContent = `${role} — <@${interaction.user.id}> is looking for **${slots}** more for **${game}**!`;
+          allowedRoles = [role.id];
+        }
+      }
+    }
 
-    const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setCustomId('lfg_join')
-        .setLabel('Join Squad')
-        .setEmoji('🟢')
-        .setStyle(ButtonStyle.Success),
-      new ButtonBuilder()
-        .setCustomId('lfg_leave')
-        .setLabel('Leave Squad')
-        .setEmoji('🟡')
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId('lfg_cancel')
-        .setLabel('Cancel')
-        .setEmoji('🔴')
-        .setStyle(ButtonStyle.Danger)
-    );
-
-    const replyMsg = await interaction.reply({
-      embeds: [embed],
-      components: [row],
-      fetchReply: true
-    });
-
-    // Save session in memory
-    activeLFGs.set(replyMsg.id, {
+    const now = Date.now();
+    const session = {
+      messageId: null,
+      channelId: interaction.channelId,
+      guildId: interaction.guildId,
       hostId: interaction.user.id,
       game,
       icon,
-      neededSlots: slots,
       totalCapacity: slots + 1,
       members: [interaction.user.id],
       activity,
       note,
-      isFull: false
+      voiceChannelId,
+      status: 'open',
+      expiresAt: now + expiresMinutes * 60 * 1000,
+      createdAt: now
+    };
+
+    const replyMsg = await interaction.reply({
+      content: pingContent || undefined,
+      embeds: [buildLFGEmbed(session)],
+      components: buildLFGComponents(session),
+      allowedMentions: { roles: allowedRoles, users: [interaction.user.id] },
+      fetchReply: true
     });
+
+    session.messageId = replyMsg.id;
+    await saveLFG(session);
   }
 };

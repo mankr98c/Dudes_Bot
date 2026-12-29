@@ -5,6 +5,16 @@ module.exports = {
   clientId: process.env.CLIENT_ID,
   guildId: process.env.GUILD_ID,
   joinToCreateChannelId: process.env.JOIN_TO_CREATE_CHANNEL_ID,
+  databaseUrl: process.env.DATABASE_URL,
+
+  // XP level reward roles (created/assigned automatically when levelRolesEnabled is true)
+  levelTiers: [
+    { level: 5, name: 'Level 5 • Rookie', color: 0x94A3B8 },
+    { level: 10, name: 'Level 10 • Regular', color: 0x22C55E },
+    { level: 20, name: 'Level 20 • Veteran', color: 0x3B82F6 },
+    { level: 35, name: 'Level 35 • Elite', color: 0xA855F7 },
+    { level: 50, name: 'Level 50 • Legend', color: 0xF59E0B }
+  ],
 
   // Mapping of button customId to role lookup configuration
   roles: {

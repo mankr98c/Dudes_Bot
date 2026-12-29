@@ -1,0 +1,69 @@
+const { Events, EmbedBuilder } = require('discord.js');
+const { getSettings, resolveChannel, findTextChannelByNames } = require('../utils/settings');
+const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
+
+module.exports = {
+  name: Events.GuildMemberAdd,
+  async execute(member) {
+    const { guild, user } = member;
+
+    // 1. Auto-role (if configured via /config set-auto-role)
+    try {
+      const settings = await getSettings(guild.id);
+      if (settings.auto_role_id && !user.bot) {
+        const role = guild.roles.cache.get(settings.auto_role_id) || await guild.roles.fetch(settings.auto_role_id).catch(() => null);
+        const botMember = guild.members.me;
+        if (role && !role.managed && botMember && role.position < botMember.roles.highest.position) {
+          await member.roles.add(role, 'Auto-role on join');
+        }
+      }
+    } catch (err) {
+      console.warn('[WELCOME WARN] Failed to assign auto-role:', err.message);
+    }
+
+    // 2. Welcome banner embed
+    try {
+      const welcomeChannel = await resolveChannel(guild, 'welcome_channel_id', ['welcome']);
+      if (welcomeChannel && welcomeChannel.isTextBased()) {
+        const rolesCh = findTextChannelByNames(guild, ['pick-role', 'roles', 'role-selection']);
+        const rulesCh = findTextChannelByNames(guild, ['rules', 'guidelines']);
+
+        const tips = [];
+        if (rulesCh) tips.push(`📜 Read ${rulesCh}`);
+        if (rolesCh) tips.push(`🎭 Pick your game roles in ${rolesCh}`);
+        tips.push('🪂 Use `/lfg` to find a squad for Valo, Apex, Genshin, Fortnite, or BGMI');
+
+        const embed = new EmbedBuilder()
+          .setColor(0x5865F2)
+          .setTitle(`👋 Welcome to ${guild.name}!`)
+          .setDescription(
+            `Hey <@${user.id}>, welcome to **THE DUDES**!\n` +
+            `You are member **#${guild.memberCount}**.\n\n` +
+            tips.join('\n')
+          )
+          .setThumbnail(user.displayAvatarURL({ size: 256 }))
+          .setFooter({ text: 'Have fun & drop a hello!' })
+          .setTimestamp();
+
+        await welcomeChannel.send({ content: `Welcome <@${user.id}>! 🎮`, embeds: [embed] });
+      }
+    } catch (err) {
+      console.warn('[WELCOME WARN] Failed to send welcome embed:', err.message);
+    }
+
+    // 3. Audit log
+    await sendAuditLog(
+      guild,
+      buildAuditEmbed({
+        title: '📥 Member Joined',
+        color: 0x22C55E,
+        description: `<@${user.id}> (**${user.tag}**) joined the server.`,
+        fields: [
+          { name: 'Account Created', value: `<t:${Math.floor(user.createdTimestamp / 1000)}:R>`, inline: true },
+          { name: 'Member Count', value: `${guild.memberCount}`, inline: true }
+        ],
+        user
+      })
+    );
+  }
+};

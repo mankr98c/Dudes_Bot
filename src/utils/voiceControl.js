@@ -1,0 +1,358 @@
+const {
+  EmbedBuilder,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
+  UserSelectMenuBuilder,
+  MessageFlags,
+  PermissionFlagsBits
+} = require('discord.js');
+const db = require('../db');
+
+// In-memory cache synced with Postgres
+const tempChannels = new Map();
+
+function buildControlPanel(channel, ownerId, state = {}) {
+  const isLocked = Boolean(state.isLocked);
+  const isHidden = Boolean(state.isHidden);
+  const limitLabel = channel.userLimit > 0 ? `${channel.userLimit} users` : 'Unlimited';
+
+  const embed = new EmbedBuilder()
+    .setColor(isLocked ? 0xE11D48 : 0x5865F2)
+    .setTitle('🎛️ Voice Room Controls')
+    .setDescription(
+      `Room Owner: <@${ownerId}>\n` +
+      `Status: ${isLocked ? '🔒 Locked' : '🔓 Open'} • ${isHidden ? '👻 Hidden' : '👁️ Visible'}\n` +
+      `Limit: **${limitLabel}**\n\n` +
+      'Use the buttons below to manage your room. Only the room owner (or moderators) can use these controls.'
+    )
+    .setFooter({ text: 'Room auto-deletes when empty' });
+
+  const row1 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`vc_lock_${channel.id}`)
+      .setLabel(isLocked ? 'Unlock' : 'Lock')
+      .setEmoji(isLocked ? '🔓' : '🔒')
+      .setStyle(isLocked ? ButtonStyle.Success : ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`vc_hide_${channel.id}`)
+      .setLabel(isHidden ? 'Unhide' : 'Hide')
+      .setEmoji(isHidden ? '👁️' : '👻')
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`vc_rename_${channel.id}`)
+      .setLabel('Rename')
+      .setEmoji('✏️')
+      .setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+      .setCustomId(`vc_limit_${channel.id}`)
+      .setLabel('Set Limit')
+      .setEmoji('👥')
+      .setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+      .setCustomId(`vc_kick_${channel.id}`)
+      .setLabel('Kick')
+      .setEmoji('👢')
+      .setStyle(ButtonStyle.Danger)
+  );
+
+  const row2 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`vc_preset_${channel.id}_2`)
+      .setLabel('Duo (2)')
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`vc_preset_${channel.id}_3`)
+      .setLabel('Apex (3)')
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`vc_preset_${channel.id}_5`)
+      .setLabel('Valo (5)')
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`vc_preset_${channel.id}_0`)
+      .setLabel('Unlimited')
+      .setStyle(ButtonStyle.Secondary)
+  );
+
+  return { embeds: [embed], components: [row1, row2] };
+}
+
+async function saveTempChannel(data) {
+  tempChannels.set(data.channelId, data);
+  if (db.isDBReady()) {
+    try {
+      await db.query(
+        `INSERT INTO temp_channels (channel_id, guild_id, owner_id, control_message_id, is_locked, is_hidden, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (channel_id)
+         DO UPDATE SET
+           owner_id = EXCLUDED.owner_id,
+           control_message_id = EXCLUDED.control_message_id,
+           is_locked = EXCLUDED.is_locked,
+           is_hidden = EXCLUDED.is_hidden`,
+        [
+          data.channelId,
+          data.guildId,
+          data.ownerId,
+          data.controlMessageId || null,
+          Boolean(data.isLocked),
+          Boolean(data.isHidden),
+          data.createdAt || Date.now()
+        ]
+      );
+    } catch (err) {
+      console.error('[VC DB ERROR] saveTempChannel:', err.message);
+    }
+  }
+}
+
+async function getTempChannel(channelId) {
+  if (tempChannels.has(channelId)) return tempChannels.get(channelId);
+  if (db.isDBReady()) {
+    try {
+      const res = await db.query('SELECT * FROM temp_channels WHERE channel_id = $1', [channelId]);
+      const row = res.rows[0];
+      if (row) {
+        const data = {
+          channelId: row.channel_id,
+          guildId: row.guild_id,
+          ownerId: row.owner_id,
+          controlMessageId: row.control_message_id,
+          isLocked: Boolean(row.is_locked),
+          isHidden: Boolean(row.is_hidden),
+          createdAt: Number(row.created_at)
+        };
+        tempChannels.set(channelId, data);
+        return data;
+      }
+    } catch (err) {
+      console.error('[VC DB ERROR] getTempChannel:', err.message);
+    }
+  }
+  return null;
+}
+
+async function deleteTempChannelRecord(channelId) {
+  tempChannels.delete(channelId);
+  if (db.isDBReady()) {
+    try {
+      await db.query('DELETE FROM temp_channels WHERE channel_id = $1', [channelId]);
+    } catch (err) {
+      console.error('[VC DB ERROR] deleteTempChannelRecord:', err.message);
+    }
+  }
+}
+
+async function refreshControlMessage(channel, meta) {
+  if (!meta.controlMessageId) return;
+  try {
+    const msg = await channel.messages.fetch(meta.controlMessageId).catch(() => null);
+    if (msg) {
+      await msg.edit(buildControlPanel(channel, meta.ownerId, meta));
+    }
+  } catch (err) {
+    console.warn('[VC PANEL WARN] Failed to refresh control message:', err.message);
+  }
+}
+
+function canManageRoom(member, meta) {
+  return member.id === meta.ownerId || member.permissions.has(PermissionFlagsBits.MoveMembers);
+}
+
+async function handleVoiceButton(interaction) {
+  const { customId, guild, member } = interaction;
+  const parts = customId.split('_');
+  // vc_<action>_<channelId>[_<preset>]
+  const action = parts[1];
+  const channelId = parts[2];
+  const presetValue = parts[3];
+
+  const meta = await getTempChannel(channelId);
+  const channel = guild.channels.cache.get(channelId) || await guild.channels.fetch(channelId).catch(() => null);
+
+  if (!meta || !channel) {
+    return interaction.reply({
+      content: '⚠️ This temporary voice room no longer exists.',
+      flags: MessageFlags.Ephemeral
+    });
+  }
+
+  if (!canManageRoom(member, meta)) {
+    return interaction.reply({
+      content: `❌ Only the room owner (<@${meta.ownerId}>) or a moderator can control this room.`,
+      flags: MessageFlags.Ephemeral
+    });
+  }
+
+  if (action === 'lock') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    meta.isLocked = !meta.isLocked;
+    await channel.permissionOverwrites.edit(guild.roles.everyone, {
+      Connect: meta.isLocked ? false : null
+    });
+    await saveTempChannel(meta);
+    await refreshControlMessage(channel, meta);
+    return interaction.editReply({
+      content: meta.isLocked ? '🔒 Room **locked**. New members cannot join.' : '🔓 Room **unlocked**. Anyone can join.'
+    });
+  }
+
+  if (action === 'hide') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    meta.isHidden = !meta.isHidden;
+    await channel.permissionOverwrites.edit(guild.roles.everyone, {
+      ViewChannel: meta.isHidden ? false : null
+    });
+    await saveTempChannel(meta);
+    await refreshControlMessage(channel, meta);
+    return interaction.editReply({
+      content: meta.isHidden ? '👻 Room **hidden** from other members.' : '👁️ Room is now **visible** again.'
+    });
+  }
+
+  if (action === 'preset') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const limit = Math.max(0, Math.min(99, parseInt(presetValue, 10) || 0));
+    await channel.setUserLimit(limit);
+    await refreshControlMessage(channel, meta);
+    return interaction.editReply({
+      content: limit === 0 ? '👥 User limit removed (**Unlimited**).' : `👥 User limit set to **${limit}** members.`
+    });
+  }
+
+  if (action === 'rename') {
+    const modal = new ModalBuilder()
+      .setCustomId(`vcmodal_rename_${channelId}`)
+      .setTitle('Rename Your Voice Room')
+      .addComponents(
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder()
+            .setCustomId('room_name')
+            .setLabel('New room name')
+            .setStyle(TextInputStyle.Short)
+            .setMaxLength(80)
+            .setRequired(true)
+            .setPlaceholder('e.g. Apex Ranked Grind')
+        )
+      );
+    return interaction.showModal(modal);
+  }
+
+  if (action === 'limit') {
+    const modal = new ModalBuilder()
+      .setCustomId(`vcmodal_limit_${channelId}`)
+      .setTitle('Set Voice Room User Limit')
+      .addComponents(
+        new ActionRowBuilder().addComponents(
+          new TextInputBuilder()
+            .setCustomId('room_limit')
+            .setLabel('User limit (0 for unlimited, max 99)')
+            .setStyle(TextInputStyle.Short)
+            .setMaxLength(2)
+            .setRequired(true)
+            .setPlaceholder('3')
+        )
+      );
+    return interaction.showModal(modal);
+  }
+
+  if (action === 'kick') {
+    const selectRow = new ActionRowBuilder().addComponents(
+      new UserSelectMenuBuilder()
+        .setCustomId(`vcselect_kick_${channelId}`)
+        .setPlaceholder('Select a member to disconnect from your room')
+        .setMinValues(1)
+        .setMaxValues(1)
+    );
+    return interaction.reply({
+      content: '👢 Pick a member to disconnect from this voice room:',
+      components: [selectRow],
+      flags: MessageFlags.Ephemeral
+    });
+  }
+}
+
+async function handleVoiceModal(interaction) {
+  const [, action, channelId] = interaction.customId.split('_');
+  const meta = await getTempChannel(channelId);
+  const channel = interaction.guild.channels.cache.get(channelId) || await interaction.guild.channels.fetch(channelId).catch(() => null);
+
+  if (!meta || !channel || !canManageRoom(interaction.member, meta)) {
+    return interaction.reply({
+      content: '⚠️ Room not found or you do not have permission to manage it.',
+      flags: MessageFlags.Ephemeral
+    });
+  }
+
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+  if (action === 'rename') {
+    const rawName = interaction.fields.getTextInputValue('room_name').trim();
+    const newName = rawName.startsWith('🎮') ? rawName : `🎮・${rawName}`;
+    await channel.setName(newName.slice(0, 100));
+    await refreshControlMessage(channel, meta);
+    return interaction.editReply({ content: `✏️ Room renamed to **${newName}**.` });
+  }
+
+  if (action === 'limit') {
+    const raw = interaction.fields.getTextInputValue('room_limit').trim();
+    const num = Number.parseInt(raw, 10);
+    if (Number.isNaN(num) || num < 0 || num > 99) {
+      return interaction.editReply({ content: '⚠️ Please enter a number between **0** and **99**.' });
+    }
+    await channel.setUserLimit(num);
+    await refreshControlMessage(channel, meta);
+    return interaction.editReply({
+      content: num === 0 ? '👥 User limit set to **Unlimited**.' : `👥 User limit set to **${num}**.`
+    });
+  }
+}
+
+async function handleVoiceKickSelect(interaction) {
+  const [, , channelId] = interaction.customId.split('_');
+  const meta = await getTempChannel(channelId);
+  const targetUserId = interaction.values[0];
+
+  if (!meta || !canManageRoom(interaction.member, meta)) {
+    return interaction.update({
+      content: '⚠️ You do not have permission to kick from this room.',
+      components: []
+    });
+  }
+
+  if (targetUserId === meta.ownerId) {
+    return interaction.update({
+      content: '⚠️ You cannot kick the room owner.',
+      components: []
+    });
+  }
+
+  const targetMember = await interaction.guild.members.fetch(targetUserId).catch(() => null);
+  if (!targetMember || targetMember.voice?.channelId !== channelId) {
+    return interaction.update({
+      content: '⚠️ That member is not currently in your voice room.',
+      components: []
+    });
+  }
+
+  await targetMember.voice.disconnect(`Kicked from temp VC by ${interaction.user.tag}`);
+  return interaction.update({
+    content: `👢 Disconnected <@${targetUserId}> from the room.`,
+    components: []
+  });
+}
+
+module.exports = {
+  tempChannels,
+  buildControlPanel,
+  saveTempChannel,
+  getTempChannel,
+  deleteTempChannelRecord,
+  handleVoiceButton,
+  handleVoiceModal,
+  handleVoiceKickSelect
+};

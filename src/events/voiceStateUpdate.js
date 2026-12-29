@@ -1,16 +1,20 @@
 const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const config = require('../config');
-
-// In-memory set tracking created temporary voice channels
-const tempChannels = new Set();
+const {
+  buildControlPanel,
+  saveTempChannel,
+  getTempChannel,
+  deleteTempChannelRecord
+} = require('../utils/voiceControl');
+const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
 
 module.exports = {
   name: 'voiceStateUpdate',
-  tempChannels,
   async execute(oldState, newState) {
-    const { member, guild } = newState;
+    const member = newState.member || oldState.member;
+    const guild = newState.guild || oldState.guild;
+    if (!guild || !member) return;
 
-    // Helper to check if a channel is the "Join to Create" trigger channel
     const isJoinToCreate = (channel) => {
       if (!channel) return false;
       if (config.joinToCreateChannelId && channel.id === config.joinToCreateChannelId) {
@@ -20,15 +24,14 @@ module.exports = {
       return lower.includes('join to create') || lower.includes('join-to-create');
     };
 
-    // 1. User joins the "Join to Create" channel
-    if (newState.channelId && isJoinToCreate(newState.channel)) {
+    // 1. User joins "Join to Create"
+    if (newState.channelId && newState.channelId !== oldState.channelId && isJoinToCreate(newState.channel)) {
       try {
         const parentCategory = newState.channel.parent;
         const channelName = `🎮・${member.displayName}'s Room`;
 
-        // Create temporary voice channel
         const tempChannel = await guild.channels.create({
-          name: channelName,
+          name: channelName.slice(0, 100),
           type: ChannelType.GuildVoice,
           parent: parentCategory ? parentCategory.id : null,
           permissionOverwrites: [
@@ -38,38 +41,90 @@ module.exports = {
                 PermissionFlagsBits.ManageChannels,
                 PermissionFlagsBits.MoveMembers,
                 PermissionFlagsBits.MuteMembers,
-                PermissionFlagsBits.DeafenMembers
+                PermissionFlagsBits.DeafenMembers,
+                PermissionFlagsBits.Connect,
+                PermissionFlagsBits.ViewChannel
               ]
             }
           ]
         });
 
-        tempChannels.add(tempChannel.id);
-
-        // Move member into the newly created voice channel
         await newState.setChannel(tempChannel);
+
+        // Post voice control panel inside the temp VC's built-in text chat
+        let controlMessageId = null;
+        try {
+          const panelMsg = await tempChannel.send(
+            buildControlPanel(tempChannel, member.id, { isLocked: false, isHidden: false })
+          );
+          controlMessageId = panelMsg.id;
+        } catch (panelErr) {
+          console.warn('[VOICE PANEL WARN] Could not post control panel:', panelErr.message);
+        }
+
+        await saveTempChannel({
+          channelId: tempChannel.id,
+          guildId: guild.id,
+          ownerId: member.id,
+          controlMessageId,
+          isLocked: false,
+          isHidden: false,
+          createdAt: Date.now()
+        });
       } catch (err) {
         console.error('[VOICE ERROR] Failed to create or move to temporary channel:', err);
       }
     }
 
-    // 2. User leaves a voice channel: check if it's an empty temp channel
+    // 2. User leaves a channel: clean up empty temp rooms
     if (oldState.channelId && oldState.channelId !== newState.channelId) {
       const oldChannel = oldState.channel;
-      if (
-        oldChannel &&
-        (tempChannels.has(oldChannel.id) || oldChannel.name.startsWith('🎮・')) &&
-        !isJoinToCreate(oldChannel)
-      ) {
-        // If no members are left in the temporary voice channel, delete it
-        if (oldChannel.members.size === 0) {
+      if (oldChannel && !isJoinToCreate(oldChannel)) {
+        const meta = await getTempChannel(oldChannel.id);
+        const isTemp = Boolean(meta) || oldChannel.name.startsWith('🎮・');
+        if (isTemp && oldChannel.members.size === 0) {
           try {
             await oldChannel.delete('Temporary voice channel cleaned up');
-            tempChannels.delete(oldChannel.id);
+            await deleteTempChannelRecord(oldChannel.id);
           } catch (err) {
-            console.error('[VOICE ERROR] Failed to delete empty temporary channel:', err);
+            console.error('[VOICE ERROR] Failed to delete empty temporary channel:', err.message);
           }
         }
+      }
+    }
+
+    // 3. Audit log for voice join / leave / move
+    if (!member.user.bot && oldState.channelId !== newState.channelId) {
+      if (!oldState.channelId && newState.channelId) {
+        await sendAuditLog(
+          guild,
+          buildAuditEmbed({
+            title: '🔊 Joined Voice Channel',
+            color: 0x22C55E,
+            description: `<@${member.id}> joined <#${newState.channelId}>`,
+            user: member.user
+          })
+        );
+      } else if (oldState.channelId && !newState.channelId) {
+        await sendAuditLog(
+          guild,
+          buildAuditEmbed({
+            title: '🔇 Left Voice Channel',
+            color: 0xEF4444,
+            description: `<@${member.id}> left <#${oldState.channelId}>`,
+            user: member.user
+          })
+        );
+      } else if (oldState.channelId && newState.channelId) {
+        await sendAuditLog(
+          guild,
+          buildAuditEmbed({
+            title: '🔀 Switched Voice Channel',
+            color: 0x3B82F6,
+            description: `<@${member.id}> moved from <#${oldState.channelId}> → <#${newState.channelId}>`,
+            user: member.user
+          })
+        );
       }
     }
   }

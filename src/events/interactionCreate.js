@@ -1,14 +1,20 @@
-const {
-  EmbedBuilder,
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  MessageFlags,
-  PermissionFlagsBits
-} = require('discord.js');
+const { MessageFlags, PermissionFlagsBits } = require('discord.js');
 const config = require('../config');
-const { activeLFGs } = require('../commands/lfg');
 const { getOrCreateRole } = require('../utils/roleHelper');
+const {
+  buildLFGEmbed,
+  buildLFGComponents,
+  saveLFG,
+  getLFG,
+  deleteLFGFromCache
+} = require('../utils/lfgHelper');
+const {
+  handleVoiceButton,
+  handleVoiceModal,
+  handleVoiceKickSelect
+} = require('../utils/voiceControl');
+const { handleEventButton } = require('../commands/event');
+const { handlePollButton } = require('../commands/poll');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -19,9 +25,8 @@ async function safeEphemeralReply(interaction, content) {
       await interaction.reply(payload);
     }
   } catch (err) {
-    // Ignore expired/unknown interaction errors (10062)
-    if (err?.code === 10062) {
-      console.warn('[INTERACTION WARN] Interaction expired before a reply could be sent.');
+    if (err?.code === 10062 || err?.code === 40060) {
+      console.warn(`[INTERACTION WARN] Ignored reply error (${err.code}).`);
     } else {
       console.error('[INTERACTION REPLY ERROR]', err);
     }
@@ -48,30 +53,89 @@ module.exports = {
     }
 
     // ----------------------------------------------------
-    // 2. Button Interaction Handling
+    // 2. Modal Submissions (Voice room rename / limit)
+    // ----------------------------------------------------
+    if (interaction.isModalSubmit()) {
+      if (interaction.customId.startsWith('vcmodal_')) {
+        try {
+          await handleVoiceModal(interaction);
+        } catch (err) {
+          console.error('[MODAL ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update voice room settings.');
+        }
+      }
+      return;
+    }
+
+    // ----------------------------------------------------
+    // 3. User Select Menus (Voice room kick)
+    // ----------------------------------------------------
+    if (interaction.isUserSelectMenu()) {
+      if (interaction.customId.startsWith('vcselect_kick_')) {
+        try {
+          await handleVoiceKickSelect(interaction);
+        } catch (err) {
+          console.error('[SELECT ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to disconnect member.');
+        }
+      }
+      return;
+    }
+
+    // ----------------------------------------------------
+    // 4. Button Interactions
     // ----------------------------------------------------
     if (interaction.isButton()) {
       const { customId, guild, member } = interaction;
 
-      // ------------------------------------
-      // A. Role Picker Buttons (role_*)
-      // ------------------------------------
+      // A. Voice Control Panel Buttons
+      if (customId.startsWith('vc_')) {
+        try {
+          await handleVoiceButton(interaction);
+        } catch (err) {
+          console.error('[VC BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update your voice room.');
+        }
+        return;
+      }
+
+      // B. Event RSVP Buttons
+      if (customId.startsWith('event_')) {
+        try {
+          await handleEventButton(interaction);
+        } catch (err) {
+          console.error('[EVENT BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update your RSVP.');
+        }
+        return;
+      }
+
+      // C. Poll Voting Buttons
+      if (customId.startsWith('poll_vote_')) {
+        try {
+          await handlePollButton(interaction);
+        } catch (err) {
+          console.error('[POLL BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to record your vote.');
+        }
+        return;
+      }
+
+      // D. Role Picker Buttons (role_*)
       if (customId.startsWith('role_')) {
         const roleConf = config.roles[customId];
         if (!roleConf) return;
 
-        // Acknowledge immediately so role fetch/creation can't hit Discord's 3s timeout
         try {
           await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         } catch (err) {
-          if (err?.code === 10062) {
-            console.warn('[ROLE BUTTON WARN] Interaction expired before deferReply.');
+          if (err?.code === 10062 || err?.code === 40060) {
+            console.warn(`[ROLE BUTTON WARN] Skipped deferReply (${err.code}).`);
             return;
           }
           throw err;
         }
 
-        // Find or auto-create role on demand
         const { role: targetRole } = await getOrCreateRole(guild, customId, roleConf);
 
         if (!targetRole) {
@@ -80,12 +144,12 @@ module.exports = {
           });
         }
 
-        // Check bot role hierarchy & managed status
         if (targetRole.managed) {
           return interaction.editReply({
             content: `⚠️ The **${targetRole.name}** role is managed by an integration/bot and cannot be assigned manually.`
           });
         }
+
         const botMember = guild.members.me;
         if (targetRole.position >= botMember.roles.highest.position) {
           return interaction.editReply({
@@ -93,7 +157,6 @@ module.exports = {
           });
         }
 
-        // Toggle role
         try {
           if (member.roles.cache.has(targetRole.id)) {
             await member.roles.remove(targetRole);
@@ -117,153 +180,75 @@ module.exports = {
         }
       }
 
-      // ------------------------------------
-      // B. LFG System Buttons
-      // ------------------------------------
+      // E. LFG System Buttons
       if (customId.startsWith('lfg_')) {
         const messageId = interaction.message.id;
-        const session = activeLFGs.get(messageId);
+        const session = await getLFG(messageId);
 
-        if (!session) {
-          return safeEphemeralReply(interaction, '⚠️ This LFG request has expired or the bot was restarted.');
+        if (!session || session.status === 'cancelled' || session.status === 'expired') {
+          return safeEphemeralReply(interaction, '⚠️ This LFG request has expired or been closed.');
         }
 
         const userId = interaction.user.id;
 
-        // --- LFG CANCEL ---
         if (customId === 'lfg_cancel') {
           if (userId !== session.hostId && !member.permissions.has(PermissionFlagsBits.ManageMessages)) {
             return safeEphemeralReply(interaction, '❌ Only the squad host can cancel this LFG request.');
           }
-
-          const cancelledEmbed = EmbedBuilder.from(interaction.message.embeds[0])
-            .setColor(0x7f8c8d)
-            .setTitle(`❌ [CANCELLED] ${session.game} LFG`)
-            .setDescription(`This LFG request was cancelled by <@${userId}>.`);
-
-          activeLFGs.delete(messageId);
-
+          session.status = 'cancelled';
+          await saveLFG(session);
+          await deleteLFGFromCache(messageId);
           return interaction.update({
-            embeds: [cancelledEmbed],
-            components: []
+            embeds: [buildLFGEmbed(session)],
+            components: buildLFGComponents(session)
           });
         }
 
-        // --- LFG JOIN ---
         if (customId === 'lfg_join') {
           if (session.members.includes(userId)) {
             return safeEphemeralReply(interaction, '⚠️ You are already in this squad!');
           }
-
           if (session.members.length >= session.totalCapacity) {
             return safeEphemeralReply(interaction, '⚠️ This squad is already full!');
           }
 
           session.members.push(userId);
-          const remaining = session.totalCapacity - session.members.length;
+          const isNowFull = session.members.length >= session.totalCapacity;
+          session.status = isNowFull ? 'full' : 'open';
+          await saveLFG(session);
 
-          const memberListText = session.members
-            .map((id, index) => `${index + 1}. <@${id}>${id === session.hostId ? ' (Host)' : ''}`)
-            .join('\n');
-
-          const isNowFull = remaining === 0;
-
-          const updatedEmbed = EmbedBuilder.from(interaction.message.embeds[0])
-            .setFields(
-              { name: '👑 Party Host', value: `<@${session.hostId}>`, inline: true },
-              { name: '🎯 Needed Slots', value: isNowFull ? '✅ **FULL**' : `**${remaining}** player(s)`, inline: true },
-              { name: '🕹️ Activity / Rank', value: session.activity, inline: true },
-              { name: `👥 Current Squad (${session.members.length}/${session.totalCapacity})`, value: memberListText },
-              { name: '📝 Notes', value: session.note }
-            );
+          await interaction.update({
+            embeds: [buildLFGEmbed(session)],
+            components: buildLFGComponents(session)
+          });
 
           if (isNowFull) {
-            updatedEmbed.setColor(0x5865f2);
-            // Disable join button
-            const disabledRow = new ActionRowBuilder().addComponents(
-              new ButtonBuilder()
-                .setCustomId('lfg_join')
-                .setLabel('Squad Full')
-                .setEmoji('🔒')
-                .setStyle(ButtonStyle.Secondary)
-                .setDisabled(true),
-              new ButtonBuilder()
-                .setCustomId('lfg_leave')
-                .setLabel('Leave Squad')
-                .setEmoji('🟡')
-                .setStyle(ButtonStyle.Secondary),
-              new ButtonBuilder()
-                .setCustomId('lfg_cancel')
-                .setLabel('Cancel')
-                .setEmoji('🔴')
-                .setStyle(ButtonStyle.Danger)
-            );
-
-            await interaction.update({
-              embeds: [updatedEmbed],
-              components: [disabledRow]
-            });
-
-            // Announce in channel
-            return interaction.followUp({
-              content: `🎉 **${session.game} Squad is Full!**\nMembers: ${session.members.map(id => `<@${id}>`).join(' ')}\nGrab a Voice Channel in **Game VC** and hop in!`
+            const vcNote = session.voiceChannelId
+              ? `Hop into <#${session.voiceChannelId}>!`
+              : 'Grab a Voice Channel in **Game VC** and hop in!';
+            await interaction.followUp({
+              content: `🎉 **${session.game} Squad is Full!**\nMembers: ${session.members.map(id => `<@${id}>`).join(' ')}\n${vcNote}`,
+              allowedMentions: { users: session.members }
             });
           }
-
-          return interaction.update({
-            embeds: [updatedEmbed]
-          });
+          return;
         }
 
-        // --- LFG LEAVE ---
         if (customId === 'lfg_leave') {
           if (!session.members.includes(userId)) {
             return safeEphemeralReply(interaction, '⚠️ You are not part of this squad.');
           }
-
           if (userId === session.hostId) {
             return safeEphemeralReply(interaction, '⚠️ You are the squad host! Use [Cancel] if you want to dismiss the squad.');
           }
 
           session.members = session.members.filter(id => id !== userId);
-          const remaining = session.totalCapacity - session.members.length;
-
-          const memberListText = session.members
-            .map((id, index) => `${index + 1}. <@${id}>${id === session.hostId ? ' (Host)' : ''}`)
-            .join('\n');
-
-          const updatedEmbed = EmbedBuilder.from(interaction.message.embeds[0])
-            .setColor(0x00d26a)
-            .setFields(
-              { name: '👑 Party Host', value: `<@${session.hostId}>`, inline: true },
-              { name: '🎯 Needed Slots', value: `**${remaining}** player(s)`, inline: true },
-              { name: '🕹️ Activity / Rank', value: session.activity, inline: true },
-              { name: `👥 Current Squad (${session.members.length}/${session.totalCapacity})`, value: memberListText },
-              { name: '📝 Notes', value: session.note }
-            );
-
-          // Restore normal row
-          const activeRow = new ActionRowBuilder().addComponents(
-            new ButtonBuilder()
-              .setCustomId('lfg_join')
-              .setLabel('Join Squad')
-              .setEmoji('🟢')
-              .setStyle(ButtonStyle.Success),
-            new ButtonBuilder()
-              .setCustomId('lfg_leave')
-              .setLabel('Leave Squad')
-              .setEmoji('🟡')
-              .setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder()
-              .setCustomId('lfg_cancel')
-              .setLabel('Cancel')
-              .setEmoji('🔴')
-              .setStyle(ButtonStyle.Danger)
-          );
+          session.status = 'open';
+          await saveLFG(session);
 
           return interaction.update({
-            embeds: [updatedEmbed],
-            components: [activeRow]
+            embeds: [buildLFGEmbed(session)],
+            components: buildLFGComponents(session)
           });
         }
       }
