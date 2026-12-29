@@ -9,8 +9,11 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 ## ✨ Features Overview
 
 * **🎭 Self-Role Picker (`/setup-roles`)** — Interactive buttons for **Valorant**, **Apex Legends**, **Genshin Impact**, **BGMI**, **Fortnite**, **Anime Lounge**, **Movie Night**, and **Server Pings**. Auto-creates missing roles with colors and ignores managed bot/integration roles.
-* **🔊 Dynamic "Join To Create" Voice Rooms** — Creates `🎮・<Name>'s Room` when joining `Join To Create`, posts a **Voice Room Control Panel** inside the VC text chat (**Lock/Unlock**, **Hide/Unhide**, **Rename**, **Set Limit**, **Kick**, plus **Duo 2 / Apex 3 / Valo 5 / Unlimited** presets), and auto-deletes when empty.
+* **🔊 Dynamic "Join To Create" Voice Rooms** — Creates `🎮・<Name>'s Room` when joining `Join To Create`, posts a **Voice Room Control Panel** inside the VC text chat (**Lock/Unlock**, **Hide/Unhide**, **Rename**, **Set Limit**, **Kick**, **Transfer Ownership**, plus **Duo 2 / Apex 3 / Valo 5 / Unlimited** presets), auto-transfers ownership if the owner leaves while others remain, and auto-deletes when empty.
+* **🎯 Dynamic Presence VC Naming** — Automatically renames temp VCs to match the game the owner is playing (e.g., `🎯・Valorant — MANKY`), rate-limited to once per 5 min and paused if manually renamed.
+* **💤 30-Min Deafened Auto-AFK** — Tracks members deafened (`selfDeaf` / `serverDeaf`) in non-AFK voice channels (persists across channel switches, resets on undeafen/leave) and automatically moves them to `💤 AFK`, sets their chat AFK status, and logs to `#mod-logs` after 30 minutes.
 * **🪂 Smart LFG Squad Finder (`/lfg`)** — Auto-pings the matching game role, links the host's current VC, tracks `[Join Squad]` / `[Leave Squad]` / `[Cancel]`, persists in PostgreSQL, and auto-expires.
+* **⚔️ Team Splitter (`/team-split`)** — Randomly splits everyone in your voice channel into **Team A vs Team B** with **Re-Roll** and **Move to 2 VCs** buttons (temp rooms auto-delete when empty).
 * **👋 Welcome, Auto-Role & Audit Logs** — Welcome banner in `#welcome`, optional auto-role on join, and `#mod-logs` embeds for joins, leaves, deleted/edited messages, and voice channel activity.
 * **🛡️ AutoMod** — Automatically deletes phishing/scam links, unauthorized Discord invites, and mass mentions (6+), logs strikes to Postgres, and auto-timeouts at 3 strikes.
 * **🍿 Events & Watchparties (`/event`)** — Schedule Movie Nights, Anime Watchparties, or Gaming Sessions with **Going / Maybe / Can't** RSVPs, 15-minute reminders, and start pings.
@@ -18,22 +21,25 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 * **⭐ XP, Leveling & Tier Roles (`/rank`, `/leaderboard`)** — Earn XP from chatting (15–25 XP, 60s cooldown) and voice chat (10 XP/min), with auto-created Level **5 / 10 / 20 / 35 / 50** roles.
 * **🎮 Gamer Profiles (`/profile`)** — Save and share Riot ID, Apex tag, Genshin UID, Fortnite Epic ID, BGMI ID, and bio.
 * **💰 Economy, Mini-Games & Shop (`/economy`, `/trivia`)** — Daily coins with streaks, `/economy coinflip`, `/economy blackjack`, `/trivia` (+50 coins & +35 XP), and custom color role shop (500 coins).
+* **🏆 Tournaments (`/tournament`)** — Button signups + shuffled single-elimination brackets with automatic round advancement.
 * **🎉 Giveaways (`/giveaway`)** — Button-entry giveaways with countdowns and random winner selection.
-* **📖 Quotes, Birthdays & Match Tracker (`/quote`, `/birthday`, `/match`)** — Save VC quotes, get automatic yearly birthday shoutouts, and log Valorant/Apex/Fortnite/BGMI scrims & win rates.
+* **📖 Quotes, Birthdays, AFK, Reminders & Matches** — `/quote`, `/birthday`, `/afk`, `/remind`, and `/match` win-loss tracking.
 * **📡 Live Feeds (`/feeds`)** — Track anime airing episodes (**AniList**), **YouTube** uploads (RSS), **Epic Games Free Games**, and **Valorant/Apex/Fortnite/Genshin** news (auto-checked every 15 minutes).
 * **✨ Genshin Utilities (`/genshin`)** — Active redeem codes (with HoYoverse direct links) + daily/weekly reset countdowns & resin cap calculator.
-* **🎬 Clips & Suggestions Voting (`/clip-winner`)** — Auto-reacts `⬆️`/`⬇️` and opens threads in `#clips-and-highlights` & `#suggestions`, plus automatic Sunday **Clip of the Week** announcements.
+* **🎬 Clips, Suggestions & Starboard (`/clip-winner`)** — Auto-reacts `⬆️`/`⬇️` and opens threads in `#clips-and-highlights` & `#suggestions`, posts Sunday **Clip of the Week** winners, and sends messages with `3+` ⭐ (configurable) to `#hall-of-fame`.
 * **🎫 Tickets (`/setup-tickets`)** — Private support/report channels opened by button, closed with `.txt` transcripts saved to `#mod-logs`.
-* **🌐 Web Dashboard** — Live leaderboard, gamer profile directory, events, giveaways, match history, and quote wall served straight from the bot on Railway.
+* **🌐 Web Dashboard & Admin Panel** — Live **VC & Active LFG** status, Leaderboard, Gamer Profiles, Events, Giveaways, Match History, Quote Wall, plus an **Admin** tab supporting **Discord OAuth2** login (`Manage Server` / Owner) or `DASHBOARD_ADMIN_KEY`.
 
 ---
 
-## 📋 All 24 Slash Commands
+## 📋 All 29 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
 | :--- | :--- |
+| `/help` | Private quick reference for commands & live dashboard link |
 | `/lfg` | Find teammates with role auto-ping, VC link & auto-expire |
+| `/team-split [game]` | Split everyone in your VC into Team A vs Team B (+ Move to 2 VCs) |
 | `/event` | Schedule a Movie Night, Anime Watchparty, or Gaming session with RSVPs |
 | `/poll` | Create a button poll (2–5 options, optional auto-close) |
 | `/random` | Pick random Valorant map/agent, Apex legend/drop, Fortnite drop, or custom list |
@@ -43,8 +49,11 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/leaderboard [sort]` | Top 10 members by XP or Voice Time |
 | `/economy daily\|balance\|coinflip\|blackjack\|shop\|buy-color` | Coins, streaks, mini-games & custom color role shop |
 | `/trivia` | Gaming & anime trivia button game (+50 coins, +35 XP) |
+| `/tournament create\|start\|win` | Single-elimination game night brackets |
 | `/quote add\|random\|list` | Save and recall server quotes |
 | `/birthday set\|list\|clear` | Register for automatic yearly birthday shoutouts |
+| `/afk [reason]` | Set AFK auto-reply status (auto-clears when you chat) |
+| `/remind me\|list` | Personal reminders (DM or channel ping) |
 | `/match log\|stats\|history` | Track match wins/losses, scores & win rates |
 | `/server-info` | Display server stats, member count & boosts |
 
@@ -53,10 +62,10 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | :--- | :--- |
 | `/setup-roles` | Post the interactive game & community self-role button panel |
 | `/setup-rules` | Post the official server rules embed |
-| `/setup-readme` | Post the full bot & command guide embeds into a Discord channel (e.g. `#readme`) |
+| `/setup-readme` | Post the full bot & command guide embeds into a Discord channel |
 | `/setup-tickets` | Post the Support / Report ticket panel |
 | `/setup-server [apply]` | Preview or create missing recommended categories & channels (non-destructive) |
-| `/config view\|set-channel\|set-auto-role\|set-automod\|set-level-roles\|set-genshin-region\|create-counter` | Configure channels, AutoMod, auto-role, level roles, region & member counter |
+| `/config view\|set-channel\|set-auto-role\|set-automod\|set-level-roles\|set-genshin-region\|set-starboard-threshold\|create-counter` | Configure channels, AutoMod, auto-role, level roles, region, starboard & member counter |
 | `/mod timeout\|kick\|ban\|clear` | Moderation actions with automatic `#mod-logs` entries |
 | `/giveaway start` | Launch a button-entry giveaway with auto winner selection |
 | `/feeds add-anime\|add-youtube\|add-news\|list\|remove\|check-now` | Manage live AniList, YouTube, Epic Free Games & news alerts |
@@ -73,6 +82,11 @@ GUILD_ID=your_server_id
 JOIN_TO_CREATE_CHANNEL_ID=your_join_to_create_vc_id
 DATABASE_URL=postgresql://...   # Auto-wired on Railway as ${{Postgres.DATABASE_URL}}
 PORT=8080                       # Auto-injected on Railway for the web dashboard
+
+# Optional Web Dashboard Admin Auth (set either or both)
+DISCORD_CLIENT_SECRET=          # Enable Discord OAuth2 login (redirect: <PUBLIC_URL>/auth/callback)
+DASHBOARD_ADMIN_KEY=            # Optional password key header login
+SESSION_SECRET=                 # Optional HMAC secret for session cookies
 ```
 
 Optional role ID overrides (leave empty to auto-match/create by name):

@@ -75,6 +75,11 @@ function buildControlPanel(channel, ownerId, state = {}) {
     new ButtonBuilder()
       .setCustomId(`vc_preset_${channel.id}_0`)
       .setLabel('Unlimited')
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId(`vc_transfer_${channel.id}`)
+      .setLabel('Transfer')
+      .setEmoji('👑')
       .setStyle(ButtonStyle.Secondary)
   );
 
@@ -280,6 +285,45 @@ async function handleVoiceButton(interaction) {
       flags: MessageFlags.Ephemeral
     });
   }
+
+  if (action === 'transfer') {
+    const selectRow = new ActionRowBuilder().addComponents(
+      new UserSelectMenuBuilder()
+        .setCustomId(`vcselect_transfer_${channelId}`)
+        .setPlaceholder('Select the new room owner')
+        .setMinValues(1)
+        .setMaxValues(1)
+    );
+    return interaction.reply({
+      content: '👑 Pick a member currently in your room to transfer ownership to:',
+      components: [selectRow],
+      flags: MessageFlags.Ephemeral
+    });
+  }
+}
+
+async function transferRoomOwnership(channel, meta, newOwnerId, reasonText = null) {
+  const oldOwnerId = meta.ownerId;
+  if (oldOwnerId === newOwnerId) return false;
+
+  // Remove elevated overwrites from previous owner safely
+  await channel.permissionOverwrites.delete(oldOwnerId).catch(() => {});
+  await channel.permissionOverwrites.edit(newOwnerId, {
+    ManageChannels: true,
+    MoveMembers: true,
+    MuteMembers: true,
+    DeafenMembers: true,
+    Connect: true,
+    ViewChannel: true
+  }).catch(() => {});
+
+  meta.ownerId = newOwnerId;
+  await saveTempChannel(meta);
+  await refreshControlMessage(channel, meta);
+
+  const note = reasonText || `👑 <@${oldOwnerId}> transferred room ownership to <@${newOwnerId}>!`;
+  await channel.send({ content: note, allowedMentions: { users: [newOwnerId] } }).catch(() => {});
+  return true;
 }
 
 async function handleVoiceModal(interaction) {
@@ -355,13 +399,50 @@ async function handleVoiceKickSelect(interaction) {
   });
 }
 
+async function handleVoiceTransferSelect(interaction) {
+  const [, , channelId] = interaction.customId.split('_');
+  const meta = await getTempChannel(channelId);
+  const channel = interaction.guild.channels.cache.get(channelId) || await interaction.guild.channels.fetch(channelId).catch(() => null);
+  const targetUserId = interaction.values[0];
+
+  if (!meta || !channel || !canManageRoom(interaction.member, meta)) {
+    return interaction.update({
+      content: '⚠️ You do not have permission to transfer this room.',
+      components: []
+    });
+  }
+
+  if (targetUserId === meta.ownerId) {
+    return interaction.update({
+      content: '⚠️ That member is already the room owner.',
+      components: []
+    });
+  }
+
+  const targetMember = await interaction.guild.members.fetch(targetUserId).catch(() => null);
+  if (!targetMember || targetMember.user.bot || targetMember.voice?.channelId !== channelId) {
+    return interaction.update({
+      content: '⚠️ Pick a non-bot member who is currently inside this voice room.',
+      components: []
+    });
+  }
+
+  await transferRoomOwnership(channel, meta, targetUserId);
+  return interaction.update({
+    content: `👑 Ownership transferred to <@${targetUserId}>!`,
+    components: []
+  });
+}
+
 module.exports = {
   tempChannels,
   buildControlPanel,
   saveTempChannel,
   getTempChannel,
   deleteTempChannelRecord,
+  transferRoomOwnership,
   handleVoiceButton,
   handleVoiceModal,
-  handleVoiceKickSelect
+  handleVoiceKickSelect,
+  handleVoiceTransferSelect
 };

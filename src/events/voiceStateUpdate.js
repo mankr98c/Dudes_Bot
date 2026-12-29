@@ -4,7 +4,8 @@ const {
   buildControlPanel,
   saveTempChannel,
   getTempChannel,
-  deleteTempChannelRecord
+  deleteTempChannelRecord,
+  transferRoomOwnership
 } = require('../utils/voiceControl');
 const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
 const { updateDeafenState } = require('../utils/deafenTracker');
@@ -80,18 +81,31 @@ module.exports = {
       }
     }
 
-    // 2. User leaves a channel: clean up empty temp rooms
+    // 2. User leaves a channel: clean up empty temp rooms OR auto-transfer ownership
     if (oldState.channelId && oldState.channelId !== newState.channelId) {
       const oldChannel = oldState.channel;
       if (oldChannel && !isJoinToCreate(oldChannel)) {
         const meta = await getTempChannel(oldChannel.id);
         const isTemp = Boolean(meta) || oldChannel.name.startsWith('🎮・');
-        if (isTemp && oldChannel.members.size === 0) {
-          try {
-            await oldChannel.delete('Temporary voice channel cleaned up');
-            await deleteTempChannelRecord(oldChannel.id);
-          } catch (err) {
-            console.error('[VOICE ERROR] Failed to delete empty temporary channel:', err.message);
+        if (isTemp) {
+          const remainingHumans = [...oldChannel.members.values()].filter(m => !m.user.bot);
+          if (oldChannel.members.size === 0 || (meta && remainingHumans.length === 0)) {
+            if (oldChannel.members.size === 0) {
+              try {
+                await oldChannel.delete('Temporary voice channel cleaned up');
+                await deleteTempChannelRecord(oldChannel.id);
+              } catch (err) {
+                console.error('[VOICE ERROR] Failed to delete empty temporary channel:', err.message);
+              }
+            }
+          } else if (meta && member.id === meta.ownerId && remainingHumans.length > 0) {
+            const nextOwner = remainingHumans[0];
+            await transferRoomOwnership(
+              oldChannel,
+              meta,
+              nextOwner.id,
+              `👑 <@${member.id}> left — <@${nextOwner.id}> is now the room owner!`
+            );
           }
         }
       }

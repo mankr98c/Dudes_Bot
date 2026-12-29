@@ -11,7 +11,8 @@ const {
 const {
   handleVoiceButton,
   handleVoiceModal,
-  handleVoiceKickSelect
+  handleVoiceKickSelect,
+  handleVoiceTransferSelect
 } = require('../utils/voiceControl');
 const { handleEventButton } = require('../commands/event');
 const { handlePollButton } = require('../commands/poll');
@@ -19,6 +20,7 @@ const { handleGiveawayButton } = require('../commands/giveaway');
 const { handleTriviaButton } = require('../commands/trivia');
 const { handleTicketButton } = require('../commands/tickets');
 const { handleTournamentButton } = require('../commands/tournament');
+const { handleTeamSplitButton } = require('../commands/teamSplit');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -72,7 +74,7 @@ module.exports = {
     }
 
     // ----------------------------------------------------
-    // 3. User Select Menus (Voice room kick)
+    // 3. User Select Menus (Voice room kick / transfer)
     // ----------------------------------------------------
     if (interaction.isUserSelectMenu()) {
       if (interaction.customId.startsWith('vcselect_kick_')) {
@@ -81,6 +83,13 @@ module.exports = {
         } catch (err) {
           console.error('[SELECT ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to disconnect member.');
+        }
+      } else if (interaction.customId.startsWith('vcselect_transfer_')) {
+        try {
+          await handleVoiceTransferSelect(interaction);
+        } catch (err) {
+          console.error('[TRANSFER SELECT ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to transfer ownership.');
         }
       }
       return;
@@ -165,6 +174,17 @@ module.exports = {
         } catch (err) {
           console.error('[TOURNAMENT BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to update tournament signup.');
+        }
+        return;
+      }
+
+      // C6. Team Split Buttons
+      if (customId.startsWith('tsplit_')) {
+        try {
+          await handleTeamSplitButton(interaction);
+        } catch (err) {
+          console.error('[TEAM-SPLIT BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update team split.');
         }
         return;
       }

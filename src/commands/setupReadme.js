@@ -18,7 +18,7 @@ function buildReadmeEmbeds() {
       '🎭 **Quick Start:**\n' +
       '• Pick your game roles (**Valorant, Apex, Genshin, Fortnite, BGMI, Anime, Movie Night**) in your roles channel.\n' +
       '• Save your IGNs with `/profile set` so the squad can add you anytime.\n' +
-      '• Join **`➕ Join To Create`** to spawn your own private VC with Lock, Hide, Rename, Limit & Kick controls!'
+      '• Join **`➕ Join To Create`** to spawn your own private VC with Lock, Hide, Rename, Limit, Kick & Transfer controls (auto-names from your game, auto-transfers if you leave, auto-AFK after 30 min deafened)!'
     );
 
   const gaming = new EmbedBuilder()
@@ -29,6 +29,7 @@ function buildReadmeEmbeds() {
       '• **`/profile set | view | clear`** — Save/view Riot ID, Apex tag, Genshin UID, Fortnite Epic ID, BGMI ID & bio.\n' +
       '• **`/match log | stats | history`** — Log wins/losses/scores and track server win rates.\n' +
       '• **`/random`** — Random Valorant map/agent, Apex legend/drop, Fortnite drop, or custom list.\n' +
+      '• **`/team-split [game]`** — Shuffle everyone in your VC into Team A vs Team B (+ Move to 2 VCs).\n' +
       '• **`/genshin timers`** — Daily/weekly reset countdowns + resin cap calculator (`resin_now`).\n' +
       '• **`/genshin codes`** — Live active redeem codes with direct HoYoverse links.\n' +
       '• **`/server-info`** — Live member counts, channels, and boost status.'
