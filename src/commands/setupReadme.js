@@ -1,0 +1,83 @@
+const {
+  SlashCommandBuilder,
+  PermissionFlagsBits,
+  EmbedBuilder,
+  MessageFlags
+} = require('discord.js');
+
+const DASHBOARD_URL = 'https://dudesbot-production.up.railway.app';
+
+function buildReadmeEmbeds() {
+  const intro = new EmbedBuilder()
+    .setColor(0x5865F2)
+    .setTitle('📖 THE DUDES — Server & Bot Guide')
+    .setDescription(
+      `Welcome to **THE DUDES**! Everything on the server is powered by **THE DUDE'S Bot** — 24/7 with live database persistence.\n\n` +
+      `🌐 **Live Web Dashboard:** [dudesbot-production.up.railway.app](${DASHBOARD_URL})\n` +
+      `*(Leaderboard, Gamer Profiles, Events, Giveaways, Match History & Quote Wall)*\n\n` +
+      '🎭 **Quick Start:**\n' +
+      '• Pick your game roles (**Valorant, Apex, Genshin, Fortnite, BGMI, Anime, Movie Night**) in your roles channel.\n' +
+      '• Save your IGNs with `/profile set` so the squad can add you anytime.\n' +
+      '• Join **`➕ Join To Create`** to spawn your own private VC with Lock, Hide, Rename, Limit & Kick controls!'
+    );
+
+  const gaming = new EmbedBuilder()
+    .setColor(0xE11D48)
+    .setTitle('🎮 Gaming, Squads & Utilities')
+    .setDescription(
+      '• **`/lfg`** — Find teammates! Auto-pings the game role, links your current VC, and auto-expires.\n' +
+      '• **`/profile set | view | clear`** — Save/view Riot ID, Apex tag, Genshin UID, Fortnite Epic ID, BGMI ID & bio.\n' +
+      '• **`/match log | stats | history`** — Log wins/losses/scores and track server win rates.\n' +
+      '• **`/random`** — Random Valorant map/agent, Apex legend/drop, Fortnite drop, or custom list.\n' +
+      '• **`/genshin timers`** — Daily/weekly reset countdowns + resin cap calculator (`resin_now`).\n' +
+      '• **`/genshin codes`** — Live active redeem codes with direct HoYoverse links.\n' +
+      '• **`/server-info`** — Live member counts, channels, and boost status.'
+    );
+
+  const community = new EmbedBuilder()
+    .setColor(0x22C55E)
+    .setTitle('🍿 Community, XP & Fun')
+    .setDescription(
+      '• **`/event`** — Schedule Movie Nights, Anime Watchparties, or Gaming sessions with **Going / Maybe / Can\'t** RSVPs + 15-min reminder pings.\n' +
+      '• **`/poll`** — Button-based polls (2–5 options, live bar chart, optional auto-close).\n' +
+      '• **`/rank`** & **`/leaderboard`** — Earn XP from chatting (15–25 XP/msg, 60s cooldown) & voice chat (10 XP/min). Auto-unlocks Level **5 / 10 / 20 / 35 / 50** roles!\n' +
+      '• **`/economy daily | balance | coinflip | blackjack | shop | buy-color`** — Daily coins & streaks, mini-games, and custom color roles (500 coins).\n' +
+      '• **`/trivia`** — Gaming & anime trivia (**+50 coins & +35 XP**).\n' +
+      '• **`/quote add | random | list`** — Save legendary VC moments.\n' +
+      '• **`/birthday set | list | clear`** — Automatic yearly birthday shoutouts.\n' +
+      '• **Clips & Suggestions** — Posts in `#clips-and-highlights` & `#suggestions` automatically get `⬆️`/`⬇️` voting + discussion threads, with Sunday **Clip of the Week** announcements!'
+    );
+
+  const staff = new EmbedBuilder()
+    .setColor(0xF59E0B)
+    .setTitle('🛡️ Staff, Automation & Live Feeds')
+    .setDescription(
+      '• **`/setup-roles`**, **`/setup-rules`**, **`/setup-tickets`**, **`/setup-readme`** — Post interactive server panels.\n' +
+      '• **`/setup-server [apply]`** — Preview or safely create missing recommended categories & channels.\n' +
+      '• **`/config`** — Pin channels (`welcome`, `mod-logs`, `clips`, `suggestions`, `level-up`, `daily-checkin`, `news`, `anime`), set auto-role, toggle AutoMod/level roles, set Genshin region, or create a live **Members: N** counter.\n' +
+      '• **`/mod timeout | kick | ban | clear`** — Moderation actions logged to `#mod-logs`.\n' +
+      '• **`/giveaway start`** — Button-entry giveaways with automatic random winner selection.\n' +
+      '• **`/feeds add-anime | add-youtube | add-news | list | remove | check-now`** — Live AniList episode alerts, YouTube uploads, Epic Free Games & game news (every 15 min).\n' +
+      '• **`/clip-winner`** — Manually tally top clips or suggestions.\n' +
+      '• **AutoMod** — Blocks scam/phishing links, unauthorized invites & mass mentions (6+), logs strikes, and auto-timeouts at 3 strikes.'
+    )
+    .setFooter({ text: 'THE DUDES • Always online on Railway + PostgreSQL' })
+    .setTimestamp();
+
+  return [intro, gaming, community, staff];
+}
+
+module.exports = {
+  buildReadmeEmbeds,
+  data: new SlashCommandBuilder()
+    .setName('setup-readme')
+    .setDescription('Post the full THE DUDES bot & command guide embeds to this channel')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
+
+  async execute(interaction) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const embeds = buildReadmeEmbeds();
+    await interaction.channel.send({ embeds });
+    return interaction.editReply({ content: '✅ Posted the full bot & server guide to this channel!' });
+  }
+};

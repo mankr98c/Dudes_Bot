@@ -1,126 +1,89 @@
-# 🎮 THE DUDES — Discord Server Bot
+# 🎮 THE DUDES — Discord Bot & Web Hub
 
-Custom Discord Bot designed for **THE DUDES** gaming and community server, built with Node.js and [discord.js v14](https://discord.js.org/).
+Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community server, built with Node.js, [discord.js v14](https://discord.js.org/), and PostgreSQL.
 
----
-
-## ⚡ Features Included
-
-1. **🎭 Interactive Button Role Selector (`/setup-roles`)**
-   - Clickable buttons for **Valorant**, **Apex Legends**, **Genshin Impact**, **BGMI**, **Anime Lounge**, **Movie Night**, and **Server Pings**.
-   - Toggles roles automatically on click (click once to get the role, click again to remove it).
-   - Ephemeral feedback (only the user sees the confirmation message).
-
-2. **🔊 Dynamic "Join to Create" Temporary Voice Channels**
-   - Automatically detects when a user joins the `➕ Join To Create` voice channel.
-   - Creates a private room named `🎮・{Username}'s Room` in the same category.
-   - Moves the user into their room and grants them channel management permissions.
-   - Automatically deletes the temporary channel as soon as everyone leaves.
-
-3. **🪂 LFG (Looking For Group) Squad System (`/lfg`)**
-   - Interactive squad creator supporting **Apex Legends**, **Valorant**, **Genshin Impact**, **BGMI**, and other games.
-   - Interactive buttons: `[🟢 Join Squad]`, `[🟡 Leave Squad]`, `[🔴 Cancel]`.
-   - Live member tracking (`Current Squad: 2/3`) and auto-announces when the squad is full with direct voice channel reminders.
-
-4. **📜 Professional Rules & Server Info**
-   - `/setup-rules`: Deploys a clean, high-polish gaming rules embed.
-   - `/server-info`: Displays live server stats, member counts, boost level, and channel counts.
+**Live Dashboard:** https://dudesbot-production.up.railway.app
 
 ---
 
-## 🚀 Setup & Installation Guide
+## ✨ Features Overview
 
-### Step 1: Create Your Bot on Discord Developer Portal
-
-1. Go to the [Discord Developer Portal](https://discord.com/developers/applications).
-2. Click **New Application** at top right and name it (e.g. `THE DUDES Bot`).
-3. In the left sidebar, click **Bot**:
-   * Click **Reset Token** and copy your **Bot Token**.
-   * Scroll down to **Privileged Gateway Intents** and enable:
-     * ✅ **Presence Intent**
-     * ✅ **Server Members Intent**
-     * ✅ **Message Content Intent**
-   * Click **Save Changes**.
-4. In the left sidebar, click **General Information**:
-   * Copy the **Application ID** (this is your `CLIENT_ID`).
-
----
-
-### Step 2: Invite the Bot to "THE DUDES"
-
-1. In the left sidebar of Developer Portal, click **OAuth2** ➡️ **URL Generator**.
-2. Under **Scopes**, check:
-   * ✅ `bot`
-   * ✅ `applications.commands`
-3. Under **Bot Permissions**, check:
-   * ✅ `Administrator` (recommended for auto-creating/deleting voice channels and assigning roles), or select `Manage Roles`, `Manage Channels`, `Move Members`, `Send Messages`, `Embed Links`.
-4. Copy the generated URL at the bottom, paste it into your browser, and authorize it for **THE DUDES** server.
+* **🎭 Self-Role Picker (`/setup-roles`)** — Interactive buttons for **Valorant**, **Apex Legends**, **Genshin Impact**, **BGMI**, **Fortnite**, **Anime Lounge**, **Movie Night**, and **Server Pings**. Auto-creates missing roles with colors and ignores managed bot/integration roles.
+* **🔊 Dynamic "Join To Create" Voice Rooms** — Creates `🎮・<Name>'s Room` when joining `Join To Create`, posts a **Voice Room Control Panel** inside the VC text chat (**Lock/Unlock**, **Hide/Unhide**, **Rename**, **Set Limit**, **Kick**, plus **Duo 2 / Apex 3 / Valo 5 / Unlimited** presets), and auto-deletes when empty.
+* **🪂 Smart LFG Squad Finder (`/lfg`)** — Auto-pings the matching game role, links the host's current VC, tracks `[Join Squad]` / `[Leave Squad]` / `[Cancel]`, persists in PostgreSQL, and auto-expires.
+* **👋 Welcome, Auto-Role & Audit Logs** — Welcome banner in `#welcome`, optional auto-role on join, and `#mod-logs` embeds for joins, leaves, deleted/edited messages, and voice channel activity.
+* **🛡️ AutoMod** — Automatically deletes phishing/scam links, unauthorized Discord invites, and mass mentions (6+), logs strikes to Postgres, and auto-timeouts at 3 strikes.
+* **🍿 Events & Watchparties (`/event`)** — Schedule Movie Nights, Anime Watchparties, or Gaming Sessions with **Going / Maybe / Can't** RSVPs, 15-minute reminders, and start pings.
+* **📊 Polls & Randomizer (`/poll`, `/random`)** — Live button polls with bar charts & auto-close. Randomizer for Valorant maps/agents, Apex legends/drops, Fortnite drops, or custom lists.
+* **⭐ XP, Leveling & Tier Roles (`/rank`, `/leaderboard`)** — Earn XP from chatting (15–25 XP, 60s cooldown) and voice chat (10 XP/min), with auto-created Level **5 / 10 / 20 / 35 / 50** roles.
+* **🎮 Gamer Profiles (`/profile`)** — Save and share Riot ID, Apex tag, Genshin UID, Fortnite Epic ID, BGMI ID, and bio.
+* **💰 Economy, Mini-Games & Shop (`/economy`, `/trivia`)** — Daily coins with streaks, `/economy coinflip`, `/economy blackjack`, `/trivia` (+50 coins & +35 XP), and custom color role shop (500 coins).
+* **🎉 Giveaways (`/giveaway`)** — Button-entry giveaways with countdowns and random winner selection.
+* **📖 Quotes, Birthdays & Match Tracker (`/quote`, `/birthday`, `/match`)** — Save VC quotes, get automatic yearly birthday shoutouts, and log Valorant/Apex/Fortnite/BGMI scrims & win rates.
+* **📡 Live Feeds (`/feeds`)** — Track anime airing episodes (**AniList**), **YouTube** uploads (RSS), **Epic Games Free Games**, and **Valorant/Apex/Fortnite/Genshin** news (auto-checked every 15 minutes).
+* **✨ Genshin Utilities (`/genshin`)** — Active redeem codes (with HoYoverse direct links) + daily/weekly reset countdowns & resin cap calculator.
+* **🎬 Clips & Suggestions Voting (`/clip-winner`)** — Auto-reacts `⬆️`/`⬇️` and opens threads in `#clips-and-highlights` & `#suggestions`, plus automatic Sunday **Clip of the Week** announcements.
+* **🎫 Tickets (`/setup-tickets`)** — Private support/report channels opened by button, closed with `.txt` transcripts saved to `#mod-logs`.
+* **🌐 Web Dashboard** — Live leaderboard, gamer profile directory, events, giveaways, match history, and quote wall served straight from the bot on Railway.
 
 ---
 
-### Step 3: Enable Developer Mode in Discord
+## 📋 All 24 Slash Commands
 
-1. Open your Discord App.
-2. Go to **User Settings** (gear icon) ➡️ **Advanced** ➡️ Turn ON **Developer Mode**.
-3. Now you can right-click items to copy IDs:
-   * Right-click **THE DUDES** server icon ➡️ **Copy Server ID** (this is `GUILD_ID`).
-   * Right-click your `Join To Create` voice channel ➡️ **Copy Channel ID** (this is `JOIN_TO_CREATE_CHANNEL_ID`).
+### Community & Gaming
+| Command | Description |
+| :--- | :--- |
+| `/lfg` | Find teammates with role auto-ping, VC link & auto-expire |
+| `/event` | Schedule a Movie Night, Anime Watchparty, or Gaming session with RSVPs |
+| `/poll` | Create a button poll (2–5 options, optional auto-close) |
+| `/random` | Pick random Valorant map/agent, Apex legend/drop, Fortnite drop, or custom list |
+| `/profile set\|view\|clear` | Save or show Riot, Apex, Genshin, Fortnite, and BGMI IDs |
+| `/genshin timers\|codes` | Daily/weekly resets, resin cap timer, and active redeem codes |
+| `/rank [user]` | View XP level card, progress bar, messages & voice hours |
+| `/leaderboard [sort]` | Top 10 members by XP or Voice Time |
+| `/economy daily\|balance\|coinflip\|blackjack\|shop\|buy-color` | Coins, streaks, mini-games & custom color role shop |
+| `/trivia` | Gaming & anime trivia button game (+50 coins, +35 XP) |
+| `/quote add\|random\|list` | Save and recall server quotes |
+| `/birthday set\|list\|clear` | Register for automatic yearly birthday shoutouts |
+| `/match log\|stats\|history` | Track match wins/losses, scores & win rates |
+| `/server-info` | Display server stats, member count & boosts |
+
+### Admin & Moderation
+| Command | Description |
+| :--- | :--- |
+| `/setup-roles` | Post the interactive game & community self-role button panel |
+| `/setup-rules` | Post the official server rules embed |
+| `/setup-readme` | Post the full bot & command guide embeds into a Discord channel (e.g. `#readme`) |
+| `/setup-tickets` | Post the Support / Report ticket panel |
+| `/setup-server [apply]` | Preview or create missing recommended categories & channels (non-destructive) |
+| `/config view\|set-channel\|set-auto-role\|set-automod\|set-level-roles\|set-genshin-region\|create-counter` | Configure channels, AutoMod, auto-role, level roles, region & member counter |
+| `/mod timeout\|kick\|ban\|clear` | Moderation actions with automatic `#mod-logs` entries |
+| `/giveaway start` | Launch a button-entry giveaway with auto winner selection |
+| `/feeds add-anime\|add-youtube\|add-news\|list\|remove\|check-now` | Manage live AniList, YouTube, Epic Free Games & news alerts |
+| `/clip-winner [kind] [days]` | Tally top-voted clips or suggestions |
 
 ---
 
-### Step 4: Configure Your `.env` File
-
-Open the `.env` file in `p:\DC&BW\.env` and paste your IDs:
+## ⚙️ Environment Variables
 
 ```env
-DISCORD_TOKEN=your_copied_bot_token_here
-CLIENT_ID=your_copied_application_id_here
-GUILD_ID=your_copied_server_id_here
-
-# Channel ID of your "➕ Join To Create" voice channel
-JOIN_TO_CREATE_CHANNEL_ID=your_channel_id_here
+DISCORD_TOKEN=your_bot_token
+CLIENT_ID=your_application_id
+GUILD_ID=your_server_id
+JOIN_TO_CREATE_CHANNEL_ID=your_join_to_create_vc_id
+DATABASE_URL=postgresql://...   # Auto-wired on Railway as ${{Postgres.DATABASE_URL}}
+PORT=8080                       # Auto-injected on Railway for the web dashboard
 ```
 
-*(Note: Roles like `Valorant`, `Apex Legends`, `Genshin`, `BGMI`, `Anime`, `Movie Night` can either be created in Server Settings > Roles with those exact names, or you can paste their IDs in `.env`)*
-
-> **Important Role Hierarchy Tip:**
-> In your Discord server: Go to **Server Settings** ➡️ **Roles**. Make sure the bot's role (e.g. `THE DUDES Bot`) is dragged **higher** than the game roles (`Valorant`, `Apex Legends`, etc.) so the bot has permission to assign them!
+Optional role ID overrides (leave empty to auto-match/create by name):
+`ROLE_VALORANT_ID`, `ROLE_APEX_ID`, `ROLE_GENSHIN_ID`, `ROLE_BGMI_ID`, `ROLE_FORTNITE_ID`, `ROLE_ANIME_ID`, `ROLE_MOVIES_ID`, `ROLE_NOTIFICATIONS_ID`.
 
 ---
 
-### Step 5: Deploy Commands & Start the Bot
+## 🚀 Running Locally
 
-In your terminal (`p:\DC&BW`):
-
-1. **Register the slash commands:**
-   ```bash
-   npm run deploy
-   ```
-2. **Start the bot:**
-   ```bash
-   npm start
-   ```
-
----
-
-## 🎮 In-Discord Usage
-
-* Go to your `#roles-selection` channel:
-  ```text
-  /setup-roles
-  ```
-  *(Posts the interactive button role picker)*
-
-* Go to your `#rules` channel:
-  ```text
-  /setup-rules
-  ```
-  *(Posts the server guidelines embed)*
-
-* Looking for teammates in Apex or Valorant:
-  ```text
-  /lfg game:Apex Legends slots:2 activity:Ranked Plat note:Need mic
-  ```
-  *(Posts the interactive team builder where players click to join)*
-
-* Hop into `➕ Join To Create` in voice to automatically spawn your temporary room!
+```bash
+npm install
+npm start       # Auto-deploys slash commands, starts bot, Postgres schema, scheduler & dashboard
+```
+*(In production, the bot and PostgreSQL run 24/7 on Railway and auto-deploy on every push to `main`.)*
