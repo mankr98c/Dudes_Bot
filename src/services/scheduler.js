@@ -7,6 +7,7 @@ const { buildGiveawayEmbed, buildGiveawayComponents, activeGiveaways, pickWinner
 const { awardXP } = require('../utils/xp');
 const { getSettings, updateSetting, resolveChannel } = require('../utils/settings');
 const { checkAllFeeds } = require('./feeds');
+const { checkDeafenedMembers } = require('../utils/deafenTracker');
 
 let timer = null;
 let ticking = false;
@@ -353,6 +354,7 @@ function startScheduler(client) {
       await closeFinishedPolls(client);
       await endFinishedGiveaways(client);
       await processReminders(client);
+      await checkDeafenedMembers(client);
       await awardVoiceXP(client);
       await updateMemberCounters(client);
       if (minuteCounter % 15 === 0) {

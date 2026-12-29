@@ -7,6 +7,7 @@ const {
   deleteTempChannelRecord
 } = require('../utils/voiceControl');
 const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
+const { updateDeafenState } = require('../utils/deafenTracker');
 
 module.exports = {
   name: 'voiceStateUpdate',
@@ -14,6 +15,9 @@ module.exports = {
     const member = newState.member || oldState.member;
     const guild = newState.guild || oldState.guild;
     if (!guild || !member) return;
+
+    // 0. Track deafened duration for 30-min Auto-AFK
+    updateDeafenState(oldState, newState);
 
     const isJoinToCreate = (channel) => {
       if (!channel) return false;
