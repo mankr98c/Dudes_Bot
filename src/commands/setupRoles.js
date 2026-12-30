@@ -41,7 +41,7 @@ module.exports = {
       .setTitle('🎭 THE DUDES — Choose Your Game & Ping Roles')
       .setDescription(
         'Welcome to **THE DUDES** gaming hub!\n\n' +
-        'Click the buttons below to **add or remove** roles. Roles allow you to get pinged for squad matches, co-op sessions, and watchparties.\n\n' +
+        'Click the buttons below to **add or remove** roles. Picking a role **unlocks that game/topic\'s text & voice channels** and lets you receive squad pings.\n\n' +
         '🎮 **Available Games:**\n' +
         '• 🎯 **Valorant** — 5-Stacks & Premier comms\n' +
         '• 🪂 **Apex Legends** — Trios & Ranked grinding\n' +

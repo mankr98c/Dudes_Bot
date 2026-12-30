@@ -32,7 +32,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ---
 
-## 📋 All 29 Slash Commands
+## 📋 All 30 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -61,6 +61,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | Command | Description |
 | :--- | :--- |
 | `/setup-roles` | Post the interactive game & community self-role button panel |
+| `/sync-role-access [mode] [apply]` | Hide/show game & community text/VC channels based on member roles |
 | `/setup-rules` | Post the official server rules embed |
 | `/setup-readme` | Post the full bot & command guide embeds into a Discord channel |
 | `/setup-tickets` | Post the Support / Report ticket panel |
