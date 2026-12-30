@@ -221,11 +221,26 @@ async function updateMemberCounters(client) {
   const now = Date.now();
   for (const guild of client.guilds.cache.values()) {
     const settings = await getSettings(guild.id);
-    if (!settings.member_counter_channel_id) continue;
+    let counterId = settings.member_counter_channel_id;
+
+    // Auto-detect an existing "Members:" voice channel if not yet wired in Postgres
+    if (!counterId) {
+      const detected = guild.channels.cache.find(
+        c => c.isVoiceBased() && c.name.toLowerCase().includes('members:')
+      );
+      if (detected) {
+        counterId = detected.id;
+        await updateSetting(guild.id, 'member_counter_channel_id', counterId);
+        console.log(`[COUNTER] Auto-linked existing counter VC "${detected.name}" (${counterId}) in ${guild.name}`);
+      } else {
+        continue;
+      }
+    }
+
     if (now - Number(settings.member_counter_updated_at || 0) < 10 * 60 * 1000) continue;
     try {
-      const ch = guild.channels.cache.get(settings.member_counter_channel_id)
-        || await guild.channels.fetch(settings.member_counter_channel_id).catch(() => null);
+      const ch = guild.channels.cache.get(counterId)
+        || await guild.channels.fetch(counterId).catch(() => null);
       if (!ch) continue;
       const desired = `👥 Members: ${guild.memberCount}`;
       if (ch.name !== desired) await ch.setName(desired, 'Automatic member counter update');

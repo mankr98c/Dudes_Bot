@@ -77,6 +77,18 @@ module.exports = {
     )
     .addSubcommand(sub =>
       sub.setName('create-counter').setDescription('Create a locked voice channel that displays live member count')
+    )
+    .addSubcommand(sub =>
+      sub
+        .setName('set-counter')
+        .setDescription('Use an existing voice channel as the live member counter')
+        .addChannelOption(o =>
+          o
+            .setName('channel')
+            .setDescription('Voice channel to rename as 👥 Members: N every 10 min')
+            .addChannelTypes(ChannelType.GuildVoice)
+            .setRequired(true)
+        )
     ),
 
   async execute(interaction) {
@@ -157,6 +169,21 @@ module.exports = {
       await updateSetting(guild.id, 'member_counter_channel_id', ch.id);
       await updateSetting(guild.id, 'member_counter_updated_at', Date.now());
       return interaction.editReply({ content: `✅ Created member counter channel ${ch}! It updates automatically every 10 minutes.` });
+    }
+
+    if (sub === 'set-counter') {
+      const ch = interaction.options.getChannel('channel');
+      await updateSetting(guild.id, 'member_counter_channel_id', ch.id);
+      await updateSetting(guild.id, 'member_counter_updated_at', 0);
+      const desired = `👥 Members: ${guild.memberCount}`;
+      if (ch.name !== desired) {
+        await ch.setName(desired, 'Initial /config set-counter update').catch(() => {});
+      }
+      await updateSetting(guild.id, 'member_counter_updated_at', Date.now());
+      return interaction.reply({
+        content: `✅ Linked ${ch} as your live member counter (**${desired}**). Updates every 10 minutes!`,
+        flags: MessageFlags.Ephemeral
+      });
     }
   }
 };
