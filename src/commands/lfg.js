@@ -12,7 +12,7 @@ const GAME_ROLE_KEYS = {
   'Apex Legends': 'role_apex',
   'Valorant': 'role_valorant',
   'Genshin Impact': 'role_genshin',
-  'BGMI': 'role_bgmi',
+  'BGMI': 'role_mobile',
   'Fortnite': 'role_fortnite'
 };
 

@@ -5,7 +5,6 @@ module.exports = {
   clientId: process.env.CLIENT_ID,
   guildId: process.env.GUILD_ID,
   joinToCreateChannelId: process.env.JOIN_TO_CREATE_CHANNEL_ID,
-  databaseUrl: process.env.DATABASE_URL,
 
   // XP level reward roles (created/assigned automatically when levelRolesEnabled is true)
   levelTiers: [
@@ -25,34 +24,25 @@ module.exports = {
       emoji: '🎯',
       color: 0xFD4556,
       aliases: ['valorant', 'valo'],
-      description: 'Get notified for 5-stacks, custom games & news'
+      description: '5-Stacks, Premier comms & Valorant updates'
     },
     role_apex: {
       id: process.env.ROLE_APEX_ID,
       name: 'Apex Legends',
-      label: 'Apex Legends',
+      label: 'Apex',
       emoji: '🪂',
       color: 0xE11D48,
       aliases: ['apex legends', 'apex'],
-      description: 'Get notified for Trios, Ranked grinding & updates'
+      description: 'Trios, Duos, Ranked grinding & Apex updates'
     },
     role_genshin: {
       id: process.env.ROLE_GENSHIN_ID,
       name: 'Genshin Impact',
-      label: 'Genshin Impact',
+      label: 'Genshin',
       emoji: '✨',
       color: 0x38BDF8,
       aliases: ['genshin impact', 'genshin'],
       description: 'Co-op domains, boss carries & wish flex'
-    },
-    role_bgmi: {
-      id: process.env.ROLE_BGMI_ID,
-      name: 'BGMI',
-      label: 'BGMI',
-      emoji: '📱',
-      color: 0xF59E0B,
-      aliases: ['bgmi', 'battlegrounds mobile india'],
-      description: 'Squad matches & room tournaments'
     },
     role_fortnite: {
       id: process.env.ROLE_FORTNITE_ID,
@@ -62,6 +52,24 @@ module.exports = {
       color: 0x00B4D8,
       aliases: ['fortnite', 'fn'],
       description: 'Battle Royale, Zero Build & squads'
+    },
+    role_mobile: {
+      id: process.env.ROLE_MOBILE_ID || process.env.ROLE_BGMI_ID,
+      name: 'Mobile Games',
+      label: 'Mobile Games',
+      emoji: '📱',
+      color: 0xF59E0B,
+      aliases: ['mobile games', 'mobile'],
+      description: 'BGMI, COD Mobile & mobile gaming squads'
+    },
+    role_pc_console: {
+      id: process.env.ROLE_PC_CONSOLE_ID,
+      name: 'PC & Console',
+      label: 'PC & Console',
+      emoji: '🎮',
+      color: 0x10B981,
+      aliases: ['pc & console', 'pc and console', 'pc', 'console'],
+      description: 'PC, PlayStation, Xbox & Switch gamers'
     },
     role_anime: {
       id: process.env.ROLE_ANIME_ID,
@@ -75,10 +83,10 @@ module.exports = {
     role_movies: {
       id: process.env.ROLE_MOVIES_ID,
       name: 'Movie Night',
-      label: 'Movie Night',
+      label: 'Movies',
       emoji: '🍿',
       color: 0xEAB308,
-      aliases: ['movie night', 'movie', 'movies'],
+      aliases: ['movie night', 'movies', 'movie'],
       description: 'Weekend movie streams and watchparties'
     },
     role_notifications: {

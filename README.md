@@ -8,7 +8,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ## ✨ Features Overview
 
-* **🎭 Self-Role Picker (`/setup-roles`)** — Interactive buttons for **Valorant**, **Apex Legends**, **Genshin Impact**, **BGMI**, **Fortnite**, **Anime Lounge**, **Movie Night**, and **Server Pings**. Auto-creates missing roles with colors and ignores managed bot/integration roles.
+* **🎭 Self-Role Picker (`/setup-roles`)** — Interactive buttons for **Valorant**, **Apex**, **Genshin**, **Fortnite**, **Mobile Games**, **PC & Console**, **Anime Lounge**, **Movies**, and **Server Pings**. Auto-creates missing roles with colors, ignores managed bot/integration roles, and unlocks matching channels.
 * **🔊 Dynamic "Join To Create" Voice Rooms** — Creates `🎮・<Name>'s Room` when joining `Join To Create`, posts a **Voice Room Control Panel** inside the VC text chat (**Lock/Unlock**, **Hide/Unhide**, **Rename**, **Set Limit**, **Kick**, **Transfer Ownership**, plus **Duo 2 / Apex 3 / Valo 5 / Unlimited** presets), auto-transfers ownership if the owner leaves while others remain, and auto-deletes when empty.
 * **🎯 Dynamic Presence VC Naming** — Automatically renames temp VCs to match the game the owner is playing (e.g., `🎯・Valorant — MANKY`), rate-limited to once per 5 min and paused if manually renamed.
 * **💤 30-Min Deafened Auto-AFK** — Tracks members deafened (`selfDeaf` / `serverDeaf`) in non-AFK voice channels (persists across channel switches, resets on undeafen/leave) and automatically moves them to `💤 AFK`, sets their chat AFK status, and logs to `#mod-logs` after 30 minutes.
@@ -91,7 +91,7 @@ SESSION_SECRET=                 # Optional HMAC secret for session cookies
 ```
 
 Optional role ID overrides (leave empty to auto-match/create by name):
-`ROLE_VALORANT_ID`, `ROLE_APEX_ID`, `ROLE_GENSHIN_ID`, `ROLE_BGMI_ID`, `ROLE_FORTNITE_ID`, `ROLE_ANIME_ID`, `ROLE_MOVIES_ID`, `ROLE_NOTIFICATIONS_ID`.
+`ROLE_VALORANT_ID`, `ROLE_APEX_ID`, `ROLE_GENSHIN_ID`, `ROLE_FORTNITE_ID`, `ROLE_MOBILE_ID`, `ROLE_PC_CONSOLE_ID`, `ROLE_ANIME_ID`, `ROLE_MOVIES_ID`, `ROLE_NOTIFICATIONS_ID`.
 
 ---
 

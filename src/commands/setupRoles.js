@@ -20,7 +20,7 @@ module.exports = {
     const { guild, channel } = interaction;
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-    // Fetch guild roles once instead of 7 times inside the loop
+    // Fetch guild roles once instead of looping API fetches
     await fetchRolesOnce(guild);
 
     // Pre-create or verify all required roles exist with proper colors
@@ -37,27 +37,28 @@ module.exports = {
     }
 
     const embed = new EmbedBuilder()
-      .setColor(0x5865f2)
-      .setTitle('🎭 THE DUDES — Choose Your Game & Ping Roles')
+      .setColor(0x5865F2)
+      .setTitle('🎭 THE DUDES — Choose Your Game & Community Roles')
       .setDescription(
         'Welcome to **THE DUDES** gaming hub!\n\n' +
         'Click the buttons below to **add or remove** roles. Picking a role **unlocks that game/topic\'s text & voice channels** and lets you receive squad pings.\n\n' +
-        '🎮 **Available Games:**\n' +
-        '• 🎯 **Valorant** — 5-Stacks & Premier comms\n' +
-        '• 🪂 **Apex Legends** — Trios & Ranked grinding\n' +
-        '• ✨ **Genshin Impact** — Co-op domains, boss carries & wish flex\n' +
-        '• 📱 **BGMI** — Squad games & room matches\n' +
-        '• 🏆 **Fortnite** — Battle Royale, Zero Build & squads\n\n' +
-        '🍿 **Community:**\n' +
+        '🎮 **Games & Platforms:**\n' +
+        '• 🎯 **Valorant** — 5-Stacks, Premier comms & updates\n' +
+        '• 🪂 **Apex** — Trios, Duos, Ranked grinding & updates\n' +
+        '• ✨ **Genshin** — Co-op domains, boss carries & wish flex\n' +
+        '• 🏆 **Fortnite** — Battle Royale, Zero Build & squads\n' +
+        '• 📱 **Mobile Games** — BGMI, COD Mobile & mobile squads\n' +
+        '• 🎮 **PC & Console** — PC, PlayStation, Xbox & Switch\n\n' +
+        '🍿 **Community & Pings:**\n' +
         '• ⛩️ **Anime Lounge** — Episode talks & watch parties\n' +
-        '• 🍿 **Movie Night** — Weekend movie streams\n' +
+        '• 🍿 **Movies** — Weekend movie streams & watchparties\n' +
         '• 🔔 **Server Pings** — Major updates & events\n\n' +
         '_Tip: Click a button again anytime to remove the role._'
       )
       .setFooter({ text: 'THE DUDES • Official Self-Role System' })
       .setTimestamp();
 
-    // Row 1: Game Roles (Valorant, Apex, Genshin, BGMI, Fortnite)
+    // Row 1: 5 Game Roles
     const row1 = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId('role_valorant')
@@ -75,19 +76,24 @@ module.exports = {
         .setEmoji(config.roles.role_genshin.emoji)
         .setStyle(ButtonStyle.Success),
       new ButtonBuilder()
-        .setCustomId('role_bgmi')
-        .setLabel(config.roles.role_bgmi.label)
-        .setEmoji(config.roles.role_bgmi.emoji)
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
         .setCustomId('role_fortnite')
         .setLabel(config.roles.role_fortnite.label)
         .setEmoji(config.roles.role_fortnite.emoji)
-        .setStyle(ButtonStyle.Primary)
+        .setStyle(ButtonStyle.Primary),
+      new ButtonBuilder()
+        .setCustomId('role_mobile')
+        .setLabel(config.roles.role_mobile.label)
+        .setEmoji(config.roles.role_mobile.emoji)
+        .setStyle(ButtonStyle.Secondary)
     );
 
-    // Row 2: Community & Ping Roles (Anime, Movie Night, Announcements)
+    // Row 2: 4 Platform, Community & Ping Roles
     const row2 = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId('role_pc_console')
+        .setLabel(config.roles.role_pc_console.label)
+        .setEmoji(config.roles.role_pc_console.emoji)
+        .setStyle(ButtonStyle.Success),
       new ButtonBuilder()
         .setCustomId('role_anime')
         .setLabel(config.roles.role_anime.label)
@@ -112,7 +118,7 @@ module.exports = {
 
     let confirmationText = '✅ Role selection embed has been posted!';
     if (newlyCreated.length > 0) {
-      confirmationText += `\n✨ Auto-created **${newlyCreated.length}** missing roles with custom colors: \`${newlyCreated.join(', ')}\`!`;
+      confirmationText += `\n✨ Auto-created **${newlyCreated.length}** missing role(s) with custom colors: \`${newlyCreated.join(', ')}\`!`;
     }
 
     await interaction.editReply({

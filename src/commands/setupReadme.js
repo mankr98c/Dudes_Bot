@@ -16,7 +16,7 @@ function buildReadmeEmbeds() {
       `🌐 **Live Web Dashboard:** [dudesbot-production.up.railway.app](${DASHBOARD_URL})\n` +
       `*(Leaderboard, Gamer Profiles, Events, Giveaways, Match History & Quote Wall)*\n\n` +
       '🎭 **Quick Start:**\n' +
-      '• Pick your game roles (**Valorant, Apex, Genshin, Fortnite, BGMI, Anime, Movie Night**) in your roles channel.\n' +
+      '• Pick your roles (**Valorant, Apex, Genshin, Fortnite, Mobile Games, PC & Console, Anime Lounge, Movies, Server Pings**) in `#pick-roles`.\n' +
       '• Save your IGNs with `/profile set` so the squad can add you anytime.\n' +
       '• Join **`➕ Join To Create`** to spawn your own private VC with Lock, Hide, Rename, Limit, Kick & Transfer controls (auto-names from your game, auto-transfers if you leave, auto-AFK after 30 min deafened)!'
     );

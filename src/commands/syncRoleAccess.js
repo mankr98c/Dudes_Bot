@@ -16,7 +16,7 @@ const CHANNEL_ROLE_RULES = [
   { roleKey: 'role_apex', keywords: ['apex'] },
   { roleKey: 'role_genshin', keywords: ['genshin'] },
   { roleKey: 'role_fortnite', keywords: ['fortnite'] },
-  { roleKey: 'role_bgmi', keywords: ['bgmi'] },
+  { roleKey: 'role_mobile', keywords: ['mobile', 'bgmi'] },
   { roleKey: 'role_anime', keywords: ['anime'] },
   { roleKey: 'role_movies', keywords: ['movie'] }
 ];
