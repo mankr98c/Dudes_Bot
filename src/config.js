@@ -5,6 +5,7 @@ module.exports = {
   clientId: process.env.CLIENT_ID,
   guildId: process.env.GUILD_ID,
   joinToCreateChannelId: process.env.JOIN_TO_CREATE_CHANNEL_ID,
+  databaseUrl: process.env.DATABASE_URL,
 
   // XP level reward roles (created/assigned automatically when levelRolesEnabled is true)
   levelTiers: [
