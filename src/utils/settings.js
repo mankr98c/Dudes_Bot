@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS = (guildId) => ({
   alerts_channel_id: null,
   starboard_channel_id: null,
   starboard_threshold: 3,
+  server_tag: 'DUDE',
   updated_at: 0
 });
 
@@ -49,7 +50,8 @@ const ALLOWED_COLUMNS = new Set([
   'anime_channel_id',
   'alerts_channel_id',
   'starboard_channel_id',
-  'starboard_threshold'
+  'starboard_threshold',
+  'server_tag'
 ]);
 
 async function getSettings(guildId) {

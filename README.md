@@ -32,7 +32,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ---
 
-## 📋 All 30 Slash Commands
+## 📋 All 31 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -53,6 +53,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/quote add\|random\|list` | Save and recall server quotes |
 | `/birthday set\|list\|clear` | Register for automatic yearly birthday shoutouts |
 | `/afk [reason]` | Set AFK auto-reply status (auto-clears when you chat) |
+| `/tag on\|off\|set` | Wear/remove the server clan tag prefix (e.g. `[DUDE] Name`) without needing boosts |
 | `/remind me\|list` | Personal reminders (DM or channel ping) |
 | `/match log\|stats\|history` | Track match wins/losses, scores & win rates |
 | `/server-info` | Display server stats, member count & boosts |
