@@ -3,6 +3,7 @@ const { initDB } = require('../db');
 const { startScheduler } = require('../services/scheduler');
 const { startDashboard } = require('../web/server');
 const { seedDeafenedMembers } = require('../utils/deafenTracker');
+const { seedOfficialYouTubeFeeds } = require('../services/feeds');
 
 module.exports = {
   name: Events.ClientReady,
@@ -22,6 +23,7 @@ module.exports = {
     });
 
     await initDB();
+    await seedOfficialYouTubeFeeds(client).catch(err => console.warn('[FEEDS SEED WARN]', err.message));
     seedDeafenedMembers(client);
     startScheduler(client);
     startDashboard(client);

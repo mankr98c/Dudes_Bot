@@ -165,6 +165,49 @@ async function fetchEpicFreeGames() {
   }));
 }
 
+const OFFICIAL_YOUTUBE_FEEDS = [
+  { target: 'UC8CX0LD98EDXl4UYX1MDCXg', label: 'VALORANT', channelId: '1301022491644395600', fallbackKeyword: 'valorant-updates' },
+  { target: 'UCA1d3HFGFUmkKr2JIUA5Vlw', label: 'VALORANT Esports', channelId: '1301022491644395600', fallbackKeyword: 'valorant-updates' },
+  { target: 'UC0ZV6M2THA81QT9hrVWJG3A', label: 'Apex Legends', channelId: '1570004748906528889', fallbackKeyword: 'apex-updates' },
+  { target: 'UC87gHNI4LrmVhke9IE7VDOA', label: 'Apex Legends Esports', channelId: '1570004748906528889', fallbackKeyword: 'apex-updates' },
+  { target: 'UClG8odDC8TS6Zpqk9CGVQiQ', label: 'Fortnite', channelId: '1570004849049731072', fallbackKeyword: 'fortnite-updates' },
+  { target: 'UCiS882YPwZt1NfaM0gR0D9Q', label: 'Genshin Impact', channelId: '742090919116931096', fallbackKeyword: 'genshin-updates' }
+];
+
+function roleNameForYouTubeLabel(label = '') {
+  const lower = label.toLowerCase();
+  if (lower.includes('valorant')) return 'Valorant';
+  if (lower.includes('apex')) return 'Apex Legends';
+  if (lower.includes('fortnite')) return 'Fortnite';
+  if (lower.includes('genshin')) return 'Genshin Impact';
+  return null;
+}
+
+async function seedOfficialYouTubeFeeds(client) {
+  if (!db.isDBReady()) return 0;
+  let added = 0;
+  for (const guild of client.guilds.cache.values()) {
+    for (const f of OFFICIAL_YOUTUBE_FEEDS) {
+      const ch = guild.channels.cache.get(f.channelId)
+        || guild.channels.cache.find(c => c.isTextBased() && c.name.toLowerCase().includes(f.fallbackKeyword));
+      if (!ch) continue;
+      const ex = await db.query(
+        `SELECT id FROM tracked_feeds WHERE guild_id = $1 AND kind = 'youtube' AND target = $2 LIMIT 1`,
+        [guild.id, f.target]
+      );
+      if (ex.rows.length > 0) continue;
+      await db.query(
+        `INSERT INTO tracked_feeds (guild_id, kind, target, label, channel_id, last_item_id, created_at)
+         VALUES ($1, 'youtube', $2, $3, $4, NULL, $5)`,
+        [guild.id, f.target, f.label, ch.id, Date.now()]
+      );
+      console.log(`[FEEDS] Auto-added YouTube feed: ${f.label} (${f.target}) -> #${ch.name}`);
+      added++;
+    }
+  }
+  return added;
+}
+
 async function checkAllFeeds(client, guildIdFilter = null) {
   if (!db.isDBReady()) return 0;
   const res = guildIdFilter
@@ -208,7 +251,7 @@ async function checkAllFeeds(client, guildIdFilter = null) {
         sentCount++;
       } else if (feed.kind === 'youtube') {
         const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(feed.target)}`;
-        const r = await fetchWithTimeout(rssUrl);
+        const r = await fetchWithTimeout(rssUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } });
         if (!r.ok) continue;
         const item = parseFirstRssItem(await r.text());
         if (!item || feed.last_item_id === item.id) continue;
@@ -218,8 +261,25 @@ async function checkAllFeeds(client, guildIdFilter = null) {
           continue;
         }
 
+        let rolePing = '';
+        let allowedMentions = {};
+        const roleName = roleNameForYouTubeLabel(feed.label);
+        if (roleName && channel.guild) {
+          const settings = await getSettings(feed.guild_id);
+          if (settings.feed_role_pings !== false) {
+            const role = channel.guild.roles.cache.find(
+              rl => !rl.managed && rl.id !== channel.guild.id && rl.name.toLowerCase() === roleName.toLowerCase()
+            );
+            if (role) {
+              rolePing = `<@&${role.id}> `;
+              allowedMentions = { roles: [role.id] };
+            }
+          }
+        }
+
         await channel.send({
-          content: `🔴 **New upload from ${feed.label}:** **${item.title}**\n${item.link}`
+          content: `${rolePing}🔴 **New upload from ${feed.label}:** **${item.title}**\n${item.link}`,
+          allowedMentions
         });
         await db.query('UPDATE tracked_feeds SET last_item_id = $1 WHERE id = $2', [item.id, feed.id]);
         sentCount++;
@@ -299,6 +359,8 @@ async function checkAllFeeds(client, guildIdFilter = null) {
 
 module.exports = {
   NEWS_SOURCES,
+  OFFICIAL_YOUTUBE_FEEDS,
   resolveAnime,
+  seedOfficialYouTubeFeeds,
   checkAllFeeds
 };
