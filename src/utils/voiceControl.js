@@ -14,6 +14,7 @@ const db = require('../db');
 const config = require('../config');
 const { findRole } = require('./roleHelper');
 const { resolveChannel } = require('./settings');
+const { buildPartyPicker, buildPartyRoundPayload } = require('./partyGames');
 
 // Cooldown map for "Ping Squad" button (15 min per channel)
 const pingSquadCooldowns = new Map();
@@ -94,7 +95,12 @@ function buildControlPanel(channel, ownerId, state = {}) {
       .setCustomId(`vc_pingsquad_${channel.id}`)
       .setLabel('Ping Squad to Join')
       .setEmoji('📣')
-      .setStyle(ButtonStyle.Success)
+      .setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+      .setCustomId(`vc_party_${channel.id}`)
+      .setLabel('Party Game')
+      .setEmoji('🎲')
+      .setStyle(ButtonStyle.Primary)
   );
 
   return { embeds: [embed], components: [row1, row2, row3] };
@@ -204,6 +210,31 @@ async function handleVoiceButton(interaction) {
       content: '⚠️ This temporary voice room no longer exists.',
       flags: MessageFlags.Ephemeral
     });
+  }
+
+  // Party games can be started by anyone currently in the VC (or staff)
+  if (action === 'party') {
+    if (!channel.members.has(member.id) && !canManageRoom(member, meta)) {
+      return interaction.reply({
+        content: '🎧 Hop into this voice room first to start a party game!',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    return interaction.reply({ ...buildPartyPicker(channelId), flags: MessageFlags.Ephemeral });
+  }
+
+  if (action === 'pgpick') {
+    if (!channel.members.has(member.id) && !canManageRoom(member, meta)) {
+      return interaction.reply({
+        content: '🎧 Hop into this voice room first to play!',
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const mode = ['tod', 'nhie', 'wmlt'].includes(presetValue) ? presetValue : 'tod';
+    const payload = await buildPartyRoundPayload(channel, mode);
+    await channel.send(payload).catch(() => {});
+    return interaction.editReply({ content: '🎲 Launched a round in the voice room chat!' });
   }
 
   if (!canManageRoom(member, meta)) {
