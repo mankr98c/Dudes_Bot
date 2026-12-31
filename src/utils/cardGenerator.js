@@ -67,7 +67,7 @@ async function renderWelcomeCard({ username, memberCount, avatarUrl, serverName 
     <text x="280" y="176" font-family="sans-serif" font-size="54" font-weight="800" fill="#f8fafc">${safeName}</text>
     <rect x="280" y="206" width="210" height="44" rx="22" fill="#5865f2" fill-opacity="0.24" stroke="#5865f2" stroke-width="2" />
     <text x="385" y="235" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#e0e7ff">MEMBER #${Number(memberCount) || 1}</text>
-    <text x="515" y="235" font-family="sans-serif" font-size="18" font-weight="600" fill="#94a3b8">Pick roles in #pick-roles</text>
+    <text x="515" y="235" font-family="sans-serif" font-size="18" font-weight="600" fill="#94a3b8">Agree in #rules  •  Pick roles</text>
   </svg>`;
 
   return renderSvgToPng(svg);

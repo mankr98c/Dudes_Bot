@@ -30,9 +30,9 @@ module.exports = {
         const rulesCh = findTextChannelByNames(guild, ['rules', 'guidelines']);
 
         const tips = [];
-        if (rulesCh) tips.push(`📜 Read ${rulesCh}`);
-        if (rolesCh) tips.push(`🎭 Pick your game roles in ${rolesCh}`);
-        tips.push('🪂 Use `/lfg` to find a squad for Valo, Apex, Genshin, Fortnite, or BGMI');
+        if (rulesCh) tips.push(`1️⃣ Read ${rulesCh} and click **✅ I Agree** to unlock all channels`);
+        if (rolesCh) tips.push(`2️⃣ Pick your game & interest roles in ${rolesCh}`);
+        tips.push('3️⃣ Use `/lfg` or tap buttons in the **Quick Actions Hub** to squad up!');
 
         const embed = new EmbedBuilder()
           .setColor(0x5865F2)

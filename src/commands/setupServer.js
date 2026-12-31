@@ -33,7 +33,7 @@ const BLUEPRINT = [
       { name: 'apex-legends', type: ChannelType.GuildText },
       { name: 'genshin-impact', type: ChannelType.GuildText },
       { name: 'fortnite', type: ChannelType.GuildText },
-      { name: 'bgmi', type: ChannelType.GuildText },
+      { name: 'mobile-games', type: ChannelType.GuildText },
       { name: 'lfg', type: ChannelType.GuildText }
     ]
   },
