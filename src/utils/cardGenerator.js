@@ -97,9 +97,10 @@ async function renderWelcomeCard({ username, memberCount, avatarUrl, serverName 
   return renderSvgToPng(svg);
 }
 
-async function renderRankCard({ username, level, rankText, currentXP, intoLevel, needed, messages, voiceHours, badges = [], avatarUrl }) {
+async function renderRankCard({ username, customTitle = null, level, rankText, currentXP, intoLevel, needed, messages, voiceHours, badges = [], avatarUrl }) {
   const avatar = await fetchAvatarDataUri(avatarUrl);
   const safeName = escXml(String(username || 'Player').slice(0, 20));
+  const safeTitle = customTitle ? escXml(String(customTitle).slice(0, 28).toUpperCase()) : '';
   const safeRank = escXml(String(rankText || 'Unranked'));
   const pct = needed > 0 ? Math.min(1, Math.max(0, intoLevel / needed)) : 0;
   const barW = Math.round(540 * pct);
@@ -123,7 +124,8 @@ async function renderRankCard({ username, level, rankText, currentXP, intoLevel,
     <circle cx="123" cy="130" r="82" fill="none" stroke="url(#racc)" stroke-width="5.5" />
     ${avatarEl}
 
-    <text x="236" y="88" font-family="sans-serif" font-size="38" font-weight="800" fill="#f8fafc">${safeName}</text>
+    <text x="236" y="${safeTitle ? '76' : '88'}" font-family="sans-serif" font-size="38" font-weight="800" fill="#f8fafc">${safeName}</text>
+    ${safeTitle ? `<text x="236" y="100" font-family="sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#fcee0a">// ${safeTitle}</text>` : ''}
 
     <rect x="608" y="48" width="98" height="38" rx="4" fill="#ff0090" fill-opacity="0.18" stroke="#ff0090" stroke-width="2" />
     <text x="657" y="73" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="800" fill="#ff7cc7">${safeRank}</text>

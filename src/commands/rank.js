@@ -3,6 +3,7 @@ const db = require('../db');
 const { getUserXP, xpForLevel, progressBar } = require('../utils/xp');
 const { getBadgesForUser } = require('../utils/badges');
 const { renderRankCard } = require('../utils/cardGenerator');
+const { getCyberware } = require('./cyberware');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -34,10 +35,12 @@ module.exports = {
     const needed = Math.max(1, nextXP - floorXP);
     const voiceHours = (Number(data.voice_minutes || 0) / 60).toFixed(1);
     const badges = await getBadgesForUser(interaction.guildId, user.id, data);
+    const cw = await getCyberware(interaction.guildId, user.id).catch(() => null);
 
     try {
       const png = await renderRankCard({
         username: user.username,
+        customTitle: cw?.custom_title || null,
         level,
         rankText,
         currentXP,

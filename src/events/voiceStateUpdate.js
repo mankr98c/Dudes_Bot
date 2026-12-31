@@ -11,6 +11,7 @@ const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
 const { updateDeafenState } = require('../utils/deafenTracker');
 const { resolveChannel } = require('../utils/settings');
 const { setVoiceChannelStatus, buildVoiceStatusText } = require('../utils/voiceStatus');
+const { maybeSendEntrance } = require('../commands/entrance');
 const { EmbedBuilder } = require('discord.js');
 
 // In-memory participant tracker for Voice Session Recaps
@@ -92,12 +93,15 @@ module.exports = {
       }
     }
 
-    // Track participants joining an existing temp VC
+    // Track participants joining an existing temp VC + custom VC entrance banner
     if (newState.channelId && !member.user?.bot) {
       const sess = sessionParticipants.get(newState.channelId);
       if (sess) {
         sess.users.add(member.id);
         if (newState.channel?.name) sess.lastName = newState.channel.name;
+      }
+      if (newState.channelId !== oldState.channelId && newState.channelId !== guild.afkChannelId) {
+        maybeSendEntrance(newState.channel, member).catch(() => {});
       }
     }
 

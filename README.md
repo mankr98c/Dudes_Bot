@@ -36,7 +36,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ---
 
-## 📋 All 50 Slash Commands
+## 📋 All 55 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -76,6 +76,11 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/ready-check <game>` | Quick squad roll call with Ready / In 15m / Can't buttons |
 | `/roast [@user]` | Friendly Gemini AI roast using real server stats |
 | `/intro setup` | Post the interactive **Introduce Yourself** modal & Wave button panel |
+| `/cyberware shop\|buy\|set-title\|status` | Spend coins on 2× XP chips, Supply Drop beacons, Firewall shields & Rank titles |
+| `/duo pair\|view\|break` | Pair up with a duo partner & track shared VC Synergy Level |
+| `/calendar view\|add\|remove` | Patch/reset/event countdown board with 1-tap Remind Me buttons |
+| `/playlist add\|list\|random\|remove` | Shared music & anime OP library with genre tags & upvotes |
+| `/entrance set\|off\|preview` | Custom opt-in VC jack-in entrance banner (2m cooldown) |
 
 ### Admin & Moderation
 | Command | Description |

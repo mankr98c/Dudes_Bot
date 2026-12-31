@@ -32,6 +32,9 @@ const { handleTopicButton } = require('../services/dailyTopic');
 const { handlePredictButton } = require('../commands/predict');
 const { handleReadyCheckButton } = require('../commands/readyCheck');
 const { handleIntroButton, handleIntroModal } = require('../commands/intro');
+const { handleDuoButton } = require('../commands/duo');
+const { handleCalendarButton } = require('../commands/calendar');
+const { handlePlaylistButton } = require('../commands/playlist');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -320,6 +323,39 @@ module.exports = {
         } catch (err) {
           console.error('[INTRO BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to handle intro button.');
+        }
+        return;
+      }
+
+      // C17. Duo Pair Accept / Decline Buttons
+      if (customId.startsWith('duo_')) {
+        try {
+          await handleDuoButton(interaction);
+        } catch (err) {
+          console.error('[DUO BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update duo link.');
+        }
+        return;
+      }
+
+      // C18. Calendar Remind Me Buttons
+      if (customId.startsWith('cal_rem_')) {
+        try {
+          await handleCalendarButton(interaction);
+        } catch (err) {
+          console.error('[CALENDAR BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to set reminder.');
+        }
+        return;
+      }
+
+      // C19. Playlist Upvote Buttons
+      if (customId.startsWith('pl_up_')) {
+        try {
+          await handlePlaylistButton(interaction);
+        } catch (err) {
+          console.error('[PLAYLIST BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update track upvote.');
         }
         return;
       }

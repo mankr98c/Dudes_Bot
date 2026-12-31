@@ -232,6 +232,23 @@ async function awardVoiceXP(client) {
         }
       } catch {}
     }
+
+    // Track Duo Synergy shared VC minutes when both partners are in the same non-AFK VC
+    if (db.isDBReady()) {
+      try {
+        const duos = await db.query('SELECT user_id, partner_id FROM user_duos WHERE guild_id = $1', [guild.id]);
+        for (const d of duos.rows) {
+          const vsA = guild.voiceStates.cache.get(d.user_id);
+          const vsB = guild.voiceStates.cache.get(d.partner_id);
+          if (vsA?.channelId && vsB?.channelId && vsA.channelId === vsB.channelId && vsA.channelId !== guild.afkChannelId) {
+            await db.query(
+              'UPDATE user_duos SET shared_minutes = shared_minutes + 1 WHERE guild_id = $1 AND user_id = $2',
+              [guild.id, d.user_id]
+            );
+          }
+        }
+      } catch {}
+    }
   }
 }
 

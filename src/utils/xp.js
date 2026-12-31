@@ -89,7 +89,21 @@ async function awardXP(guild, member, amount, { isMessage = false, voiceMinutes 
     return null;
   }
 
-  const newXP = Number(current.xp || 0) + amount;
+  // Apply 2x XP Boost Chip if active
+  let effectiveAmount = amount;
+  if (db.isDBReady() && amount > 0) {
+    try {
+      const cw = await db.query(
+        'SELECT xp_boost_until FROM user_cyberware WHERE guild_id = $1 AND user_id = $2',
+        [guild.id, member.id]
+      );
+      if (Number(cw.rows[0]?.xp_boost_until || 0) > now) {
+        effectiveAmount = amount * 2;
+      }
+    } catch {}
+  }
+
+  const newXP = Number(current.xp || 0) + effectiveAmount;
   const oldLevel = Number(current.level || 0);
   const newLevel = levelFromXP(newXP);
   const newMessages = Number(current.messages || 0) + (isMessage ? 1 : 0);

@@ -376,6 +376,54 @@ async function initDB() {
         pulls INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (guild_id, user_id)
       );
+
+      CREATE TABLE IF NOT EXISTS user_cyberware (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        xp_boost_until BIGINT NOT NULL DEFAULT 0,
+        shields INTEGER NOT NULL DEFAULT 0,
+        custom_title TEXT,
+        title_unlocked BOOLEAN DEFAULT FALSE,
+        PRIMARY KEY (guild_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS user_duos (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        partner_id TEXT NOT NULL,
+        shared_minutes INTEGER NOT NULL DEFAULT 0,
+        paired_at BIGINT NOT NULL,
+        PRIMARY KEY (guild_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS calendar_events (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        game TEXT NOT NULL,
+        starts_at BIGINT NOT NULL,
+        notes TEXT,
+        created_by TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS playlist_tracks (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        url TEXT NOT NULL,
+        genre TEXT NOT NULL,
+        added_by TEXT NOT NULL,
+        upvotes JSONB NOT NULL DEFAULT '[]'::jsonb,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS vc_entrances (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        message TEXT NOT NULL,
+        enabled BOOLEAN DEFAULT TRUE,
+        PRIMARY KEY (guild_id, user_id)
+      );
     `);
 
     ready = true;

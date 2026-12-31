@@ -2,6 +2,7 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const db = require('../db');
 const { getUserXP } = require('../utils/xp');
 const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai');
+const { consumeShield } = require('./cyberware');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -12,6 +13,19 @@ module.exports = {
   async execute(interaction) {
     await interaction.deferReply();
     const target = interaction.options.getUser('user') || interaction.user;
+    if (target.id !== interaction.user.id) {
+      const blocked = await consumeShield(interaction.guildId, target.id).catch(() => false);
+      if (blocked) {
+        return interaction.editReply({
+          embeds: [
+            new EmbedBuilder()
+              .setColor(0x05FFA1)
+              .setTitle('🛡️ FIREWALL SHIELD TRIGGERED!')
+              .setDescription(`<@${target.id}>'s **Cyberware Shield** blocked <@${interaction.user.id}>'s roast and bounced it back into cyberspace!`)
+          ]
+        });
+      }
+    }
     const member = await interaction.guild.members.fetch(target.id).catch(() => null);
     const displayName = member?.displayName || target.username;
 
