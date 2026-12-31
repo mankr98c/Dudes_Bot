@@ -37,6 +37,7 @@ const { handleCalendarButton, handleCalendarModal } = require('../commands/calen
 const { handlePlaylistButton, handlePlaylistSelect, handlePlaylistModal } = require('../commands/playlist');
 const { handleCyberwareButton, handleCyberwareModal } = require('../commands/cyberware');
 const { handleEntranceButton, handleEntranceModal } = require('../commands/entrance');
+const { handleCmdRefButton, handleCmdRunButton } = require('../utils/adminCommandsPanel');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -423,6 +424,27 @@ module.exports = {
         } catch (err) {
           console.error('[ENTRANCE BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to update entrance banner.');
+        }
+        return;
+      }
+
+      // C22. Admin-Core Interactive 55-Command Deck Buttons
+      if (customId.startsWith('cmdref_')) {
+        try {
+          await handleCmdRefButton(interaction);
+        } catch (err) {
+          console.error('[CMDREF BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to load command info.');
+        }
+        return;
+      }
+
+      if (customId.startsWith('cmdrun_')) {
+        try {
+          await handleCmdRunButton(interaction);
+        } catch (err) {
+          console.error('[CMDRUN BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to run command action.');
         }
         return;
       }
