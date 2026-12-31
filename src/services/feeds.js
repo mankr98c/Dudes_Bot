@@ -11,10 +11,34 @@ const NEWS_ROLE_NAMES = {
 
 const NEWS_SOURCES = {
   epic_free: { label: 'Epic Games Free Games', type: 'epic_free', color: 0x00B4D8 },
-  valorant: { label: 'Valorant News (DEXERTO / RSS)', type: 'rss', url: 'https://www.pcgamer.com/rss/tag/valorant/', color: 0xFD4556 },
-  apex: { label: 'Apex Legends News', type: 'rss', url: 'https://www.pcgamer.com/rss/tag/apex-legends/', color: 0xE11D48 },
-  fortnite: { label: 'Fortnite News', type: 'rss', url: 'https://www.pcgamer.com/rss/tag/fortnite/', color: 0x00B4D8 },
-  genshin: { label: 'Genshin Impact News', type: 'rss', url: 'https://www.pcgamer.com/rss/tag/genshin-impact/', color: 0x38BDF8 }
+  valorant: {
+    label: 'Valorant News',
+    type: 'rss',
+    url: 'https://www.dexerto.com/valorant/feed/',
+    keywords: ['valorant'],
+    color: 0xFF2A6D
+  },
+  apex: {
+    label: 'Apex Legends News',
+    type: 'rss',
+    url: 'https://www.dexerto.com/apex-legends/feed/',
+    keywords: ['apex'],
+    color: 0xFF5E00
+  },
+  fortnite: {
+    label: 'Fortnite News',
+    type: 'rss',
+    url: 'https://www.dexerto.com/fortnite/feed/',
+    keywords: ['fortnite'],
+    color: 0x00D9FF
+  },
+  genshin: {
+    label: 'Genshin Impact News',
+    type: 'rss',
+    url: 'https://www.dexerto.com/genshin-impact/feed/',
+    keywords: ['genshin', 'hoyoverse', 'mihoyo'],
+    color: 0x00F0FF
+  }
 };
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
@@ -74,6 +98,20 @@ async function checkAnimeById(mediaId) {
   return data?.data?.Media || null;
 }
 
+function decodeEntities(str) {
+  return String(str || '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function parseFirstRssItem(xml) {
   // Works for both standard RSS (<item>) and Atom (<entry>, used by YouTube)
   const itemMatch = xml.match(/<item[\s\S]*?<\/item>/i) || xml.match(/<entry[\s\S]*?<\/entry>/i);
@@ -91,12 +129,17 @@ function parseFirstRssItem(xml) {
     if (hrefMatch) link = hrefMatch[1];
   }
   const id = extract('yt:videoId') || extract('guid') || extract('id') || link;
-  const title = extract('title');
+  const title = decodeEntities(extract('title'));
   const descRaw = extract('description') || extract('media:description') || '';
-  const desc = descRaw.replace(/<[^>]+>/g, '').slice(0, 260);
+  const desc = decodeEntities(descRaw.replace(/<[^>]+>/g, '')).slice(0, 260);
+  const imageMatch =
+    block.match(/<media:content[^>]+url="([^"]+)"/i) ||
+    block.match(/<enclosure[^>]+url="([^"]+)"/i) ||
+    descRaw.match(/<img[^>]+src="([^"]+)"/i);
+  const image = imageMatch ? imageMatch[1] : null;
 
   if (!id || !title) return null;
-  return { id, title, link, desc };
+  return { id, title, link, desc, image };
 }
 
 async function fetchEpicFreeGames() {
@@ -200,10 +243,19 @@ async function checkAllFeeds(client, guildIdFilter = null) {
           await db.query('UPDATE tracked_feeds SET last_item_id = $1 WHERE id = $2', [marker, feed.id]);
           sentCount++;
         } else if (src.type === 'rss') {
-          const r = await fetchWithTimeout(src.url);
+          const r = await fetchWithTimeout(src.url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
           if (!r.ok) continue;
           const item = parseFirstRssItem(await r.text());
           if (!item || feed.last_item_id === item.id) continue;
+
+          // Relevance guard: never post off-topic articles into a game channel
+          if (Array.isArray(src.keywords) && src.keywords.length > 0) {
+            const hay = `${item.title} ${item.desc}`.toLowerCase();
+            if (!src.keywords.some(kw => hay.includes(kw))) {
+              console.warn(`[FEED SKIP] Off-topic item ignored for ${feed.target}: "${item.title}"`);
+              continue;
+            }
+          }
 
           if (!feed.last_item_id) {
             await db.query('UPDATE tracked_feeds SET last_item_id = $1 WHERE id = $2', [item.id, feed.id]);
@@ -215,6 +267,7 @@ async function checkAllFeeds(client, guildIdFilter = null) {
             .setTitle(`📰 ${src.label}: ${item.title}`)
             .setURL(item.link || null)
             .setDescription(item.desc || 'Read the full story.')
+            .setThumbnail(item.image || null)
             .setTimestamp();
 
           const payload = { embeds: [embed] };
