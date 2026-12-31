@@ -1,6 +1,7 @@
-const { Events, EmbedBuilder } = require('discord.js');
+const { Events, EmbedBuilder, AttachmentBuilder } = require('discord.js');
 const { getSettings, resolveChannel, findTextChannelByNames } = require('../utils/settings');
 const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
+const { renderWelcomeCard } = require('../utils/cardGenerator');
 
 module.exports = {
   name: Events.GuildMemberAdd,
@@ -45,7 +46,21 @@ module.exports = {
           .setFooter({ text: 'Have fun & drop a hello!' })
           .setTimestamp();
 
-        await welcomeChannel.send({ content: `Welcome <@${user.id}>! 🎮`, embeds: [embed] });
+        const files = [];
+        try {
+          const png = await renderWelcomeCard({
+            username: user.username,
+            memberCount: guild.memberCount,
+            avatarUrl: user.displayAvatarURL({ extension: 'png', size: 256 }),
+            serverName: guild.name
+          });
+          files.push(new AttachmentBuilder(png, { name: 'welcome.png' }));
+          embed.setImage('attachment://welcome.png');
+        } catch (cardErr) {
+          console.warn('[WELCOME CARD WARN]', cardErr.message);
+        }
+
+        await welcomeChannel.send({ content: `Welcome <@${user.id}>! 🎮`, embeds: [embed], files });
       }
     } catch (err) {
       console.warn('[WELCOME WARN] Failed to send welcome embed:', err.message);

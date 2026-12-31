@@ -59,26 +59,34 @@ function buildLFGComponents(session) {
     return [];
   }
   const isFull = session.members.length >= session.totalCapacity;
-  return [
-    new ActionRowBuilder().addComponents(
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId('lfg_join')
+      .setLabel(isFull ? 'Squad Full' : 'Join Squad')
+      .setEmoji(isFull ? '🔒' : '🟢')
+      .setStyle(isFull ? ButtonStyle.Secondary : ButtonStyle.Success)
+      .setDisabled(isFull),
+    new ButtonBuilder()
+      .setCustomId('lfg_leave')
+      .setLabel('Leave Squad')
+      .setEmoji('🟡')
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId('lfg_cancel')
+      .setLabel('Cancel')
+      .setEmoji('🔴')
+      .setStyle(ButtonStyle.Danger)
+  );
+  if (session.voiceChannelId && session.guildId) {
+    row.addComponents(
       new ButtonBuilder()
-        .setCustomId('lfg_join')
-        .setLabel(isFull ? 'Squad Full' : 'Join Squad')
-        .setEmoji(isFull ? '🔒' : '🟢')
-        .setStyle(isFull ? ButtonStyle.Secondary : ButtonStyle.Success)
-        .setDisabled(isFull),
-      new ButtonBuilder()
-        .setCustomId('lfg_leave')
-        .setLabel('Leave Squad')
-        .setEmoji('🟡')
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId('lfg_cancel')
-        .setLabel('Cancel')
-        .setEmoji('🔴')
-        .setStyle(ButtonStyle.Danger)
-    )
-  ];
+        .setStyle(ButtonStyle.Link)
+        .setLabel('Join VC')
+        .setEmoji('🔊')
+        .setURL(`https://discord.com/channels/${session.guildId}/${session.voiceChannelId}`)
+    );
+  }
+  return [row];
 }
 
 async function saveLFG(session) {

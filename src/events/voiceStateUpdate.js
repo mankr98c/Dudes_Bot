@@ -10,6 +10,7 @@ const {
 const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
 const { updateDeafenState } = require('../utils/deafenTracker');
 const { resolveChannel } = require('../utils/settings');
+const { setVoiceChannelStatus, buildVoiceStatusText } = require('../utils/voiceStatus');
 const { EmbedBuilder } = require('discord.js');
 
 // In-memory participant tracker for Voice Session Recaps
@@ -159,7 +160,17 @@ module.exports = {
       }
     }
 
-    // 3. Audit log for voice join / leave / move
+    // 3. Live Voice Channel Status subtitle (e.g. "🔊 3 members vibing")
+    if (oldState.channelId !== newState.channelId) {
+      if (newState.channel && !isJoinToCreate(newState.channel)) {
+        setVoiceChannelStatus(newState.channelId, buildVoiceStatusText(newState.channel)).catch(() => {});
+      }
+      if (oldState.channel && !isJoinToCreate(oldState.channel) && oldState.channel.members.size > 0) {
+        setVoiceChannelStatus(oldState.channelId, buildVoiceStatusText(oldState.channel)).catch(() => {});
+      }
+    }
+
+    // 4. Audit log for voice join / leave / move
     if (!member.user.bot && oldState.channelId !== newState.channelId) {
       if (!oldState.channelId && newState.channelId) {
         await sendAuditLog(

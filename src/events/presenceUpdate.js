@@ -1,5 +1,6 @@
 const { Events, ActivityType } = require('discord.js');
 const { tempChannels, saveTempChannel } = require('../utils/voiceControl');
+const { setVoiceChannelStatus, buildVoiceStatusText } = require('../utils/voiceStatus');
 
 const GAME_EMOJIS = {
   valorant: '🎯',
@@ -51,6 +52,7 @@ module.exports = {
       await channel.setName(truncated, 'Dynamic game presence room rename');
       meta.lastRenamedAt = now;
       await saveTempChannel(meta);
+      await setVoiceChannelStatus(voiceChannelId, buildVoiceStatusText(channel, playing?.name || null));
     } catch (err) {
       // Ignore rate-limit or missing perms silently
     }

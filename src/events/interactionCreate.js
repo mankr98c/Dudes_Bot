@@ -24,6 +24,8 @@ const { handleTeamSplitButton } = require('../commands/teamSplit');
 const { handleWatchlistButton } = require('../commands/watchlist');
 const { handleTTTButton } = require('../commands/tictactoe');
 const { handleDuelButton } = require('../commands/duel');
+const { handleHubButton } = require('../commands/setupHub');
+const { handleAnnounceModal } = require('../commands/announce');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -71,6 +73,13 @@ module.exports = {
         } catch (err) {
           console.error('[MODAL ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to update voice room settings.');
+        }
+      } else if (interaction.customId.startsWith('annmodal_')) {
+        try {
+          await handleAnnounceModal(interaction);
+        } catch (err) {
+          console.error('[ANNOUNCE MODAL ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to post announcement.');
         }
       }
       return;
@@ -221,6 +230,17 @@ module.exports = {
         } catch (err) {
           console.error('[DUEL BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to lock in move.');
+        }
+        return;
+      }
+
+      // C10. Quick-Actions Hub Buttons
+      if (customId.startsWith('hub_')) {
+        try {
+          await handleHubButton(interaction);
+        } catch (err) {
+          console.error('[HUB BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to run quick action.');
         }
         return;
       }

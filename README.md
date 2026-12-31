@@ -33,7 +33,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ---
 
-## 📋 All 42 Slash Commands
+## 📋 All 44 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -75,6 +75,8 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/sync-role-access [mode] [apply]` | Hide/show game & community text/VC channels based on member roles |
 | `/setup-rules` | Post the official server rules embed |
 | `/setup-readme` | Post the full bot & command guide embeds into a Discord channel |
+| `/setup-hub` | Post the interactive Quick-Actions Hub button panel |
+| `/announce [channel] [ping_role]` | Modal-based styled announcement builder with optional banner & link button |
 | `/setup-tickets` | Post the Support / Report ticket panel |
 | `/setup-server [apply]` | Preview or create missing recommended categories & channels (non-destructive) |
 | `/config view\|set-channel\|set-auto-role\|set-automod\|set-level-roles\|set-genshin-region\|set-starboard-threshold\|create-counter` | Configure channels, AutoMod, auto-role, level roles, region, starboard & member counter |

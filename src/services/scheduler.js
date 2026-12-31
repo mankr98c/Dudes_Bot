@@ -2,7 +2,7 @@ const { EmbedBuilder } = require('discord.js');
 const db = require('../db');
 const { buildLFGEmbed, buildLFGComponents, activeLFGs } = require('../utils/lfgHelper');
 const { buildEventEmbed, buildEventComponents, activeEvents } = require('../commands/event');
-const { buildPollEmbed, buildPollComponents, activePolls } = require('../commands/poll');
+const { buildPollEmbed, buildPollComponents, savePoll, activePolls } = require('../commands/poll');
 const { buildGiveawayEmbed, buildGiveawayComponents, activeGiveaways, pickWinners } = require('../commands/giveaway');
 const { awardXP } = require('../utils/xp');
 const { getSettings, updateSetting, resolveChannel } = require('../utils/settings');
@@ -281,18 +281,31 @@ async function processDailyAndWeekly(client) {
   for (const guild of client.guilds.cache.values()) {
     const settings = await getSettings(guild.id);
 
-    // Daily evening check-in (around 19:00–22:00 IST)
+    // Daily evening "Game of the Night" Interactive Poll (around 19:30+ IST)
     if (settings.daily_checkin_channel_id && info.hour >= 19 && settings.last_daily_checkin_date !== info.dateStr) {
       const ch = await guild.channels.fetch(settings.daily_checkin_channel_id).catch(() => null);
       if (ch && ch.isTextBased()) {
-        await ch.send({
-          embeds: [
-            new EmbedBuilder()
-              .setColor(0x5865F2)
-              .setTitle('🌙 Who’s hopping on tonight?')
-              .setDescription('Drop your game below or run `/lfg` to build a squad for **Valorant**, **Apex**, **Genshin**, **Fortnite**, or **BGMI**!')
-          ]
-        }).catch(() => {});
+        const now = Date.now();
+        const poll = {
+          messageId: null,
+          channelId: ch.id,
+          guildId: guild.id,
+          authorId: client.user.id,
+          question: '🌙 Game of the Night — What are we playing?',
+          options: ['Valorant', 'Apex Legends', 'Genshin Impact', 'Fortnite', 'Movie Night'],
+          votes: {},
+          endsAt: now + 4 * 60 * 60 * 1000,
+          closed: false,
+          createdAt: now
+        };
+        const sent = await ch.send({
+          embeds: [buildPollEmbed(poll)],
+          components: buildPollComponents(poll)
+        }).catch(() => null);
+        if (sent) {
+          poll.messageId = sent.id;
+          await savePoll(poll);
+        }
         await updateSetting(guild.id, 'last_daily_checkin_date', info.dateStr);
       }
     }

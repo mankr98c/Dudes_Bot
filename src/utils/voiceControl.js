@@ -11,6 +11,12 @@ const {
   PermissionFlagsBits
 } = require('discord.js');
 const db = require('../db');
+const config = require('../config');
+const { findRole } = require('./roleHelper');
+const { resolveChannel } = require('./settings');
+
+// Cooldown map for "Ping Squad" button (15 min per channel)
+const pingSquadCooldowns = new Map();
 
 // In-memory cache synced with Postgres
 const tempChannels = new Map();
@@ -83,7 +89,15 @@ function buildControlPanel(channel, ownerId, state = {}) {
       .setStyle(ButtonStyle.Secondary)
   );
 
-  return { embeds: [embed], components: [row1, row2] };
+  const row3 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`vc_pingsquad_${channel.id}`)
+      .setLabel('Ping Squad to Join')
+      .setEmoji('📣')
+      .setStyle(ButtonStyle.Success)
+  );
+
+  return { embeds: [embed], components: [row1, row2, row3] };
 }
 
 async function saveTempChannel(data) {
@@ -299,6 +313,44 @@ async function handleVoiceButton(interaction) {
       components: [selectRow],
       flags: MessageFlags.Ephemeral
     });
+  }
+
+  if (action === 'pingsquad') {
+    const last = pingSquadCooldowns.get(channelId) || 0;
+    const cdMs = 15 * 60 * 1000;
+    if (Date.now() - last < cdMs) {
+      const nextUnix = Math.floor((last + cdMs) / 1000);
+      return interaction.reply({
+        content: `⏳ Squad ping is on cooldown — try again <t:${nextUnix}:R>.`,
+        flags: MessageFlags.Ephemeral
+      });
+    }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    const lower = channel.name.toLowerCase();
+    let roleKey = null;
+    if (lower.includes('valorant') || lower.includes('valo')) roleKey = 'role_valorant';
+    else if (lower.includes('apex')) roleKey = 'role_apex';
+    else if (lower.includes('genshin')) roleKey = 'role_genshin';
+    else if (lower.includes('fortnite')) roleKey = 'role_fortnite';
+    else if (lower.includes('mobile') || lower.includes('bgmi')) roleKey = 'role_mobile';
+
+    const role = roleKey && config.roles[roleKey]
+      ? await findRole(guild, config.roles[roleKey], { refresh: false })
+      : null;
+
+    const targetCh = await resolveChannel(guild, 'daily_checkin_channel_id', ['lfg', 'general']);
+    if (!targetCh) {
+      return interaction.editReply({ content: '⚠️ Could not find `#lfg` or `#general` to post the ping.' });
+    }
+
+    pingSquadCooldowns.set(channelId, Date.now());
+    const prefix = role ? `${role} ` : '';
+    await targetCh.send({
+      content: `📣 ${prefix}<@${member.id}> is waiting in <#${channel.id}> (**${channel.name}**) — hop in and squad up!`,
+      allowedMentions: role ? { roles: [role.id], users: [member.id] } : { users: [member.id] }
+    });
+    return interaction.editReply({ content: `✅ Pinged squad in ${targetCh}!` });
   }
 }
 
