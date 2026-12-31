@@ -12,6 +12,7 @@ const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai')
 const { updateLFGBoard } = require('./lfgBoard');
 const { renderLevelUpCard, renderMvpCard } = require('../utils/cardGenerator');
 const { postDailyTopics } = require('./dailyTopic');
+const { runHealthWatchdog } = require('./watchdog');
 
 let timer = null;
 let ticking = false;
@@ -537,6 +538,9 @@ function startScheduler(client) {
       await updateLFGBoard(client);
       if (minuteCounter % 15 === 0) {
         await checkAllFeeds(client);
+      }
+      if (minuteCounter % 30 === 0) {
+        await runHealthWatchdog(client);
       }
       if (minuteCounter % 60 === 0) {
         await processBirthdays(client);
