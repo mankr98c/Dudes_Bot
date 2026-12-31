@@ -9,7 +9,7 @@ const NEWS_SOURCES = {
   genshin: { label: 'Genshin Impact News', type: 'rss', url: 'https://www.pcgamer.com/rss/tag/genshin-impact/', color: 0x38BDF8 }
 };
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {

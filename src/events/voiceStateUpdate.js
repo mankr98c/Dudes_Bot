@@ -9,6 +9,11 @@ const {
 } = require('../utils/voiceControl');
 const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
 const { updateDeafenState } = require('../utils/deafenTracker');
+const { resolveChannel } = require('../utils/settings');
+const { EmbedBuilder } = require('discord.js');
+
+// In-memory participant tracker for Voice Session Recaps
+const sessionParticipants = new Map(); // channelId -> { startedAt, users: Set<userId>, lastName }
 
 module.exports = {
   name: 'voiceStateUpdate',
@@ -76,8 +81,22 @@ module.exports = {
           isHidden: false,
           createdAt: Date.now()
         });
+        sessionParticipants.set(tempChannel.id, {
+          startedAt: Date.now(),
+          users: new Set([member.id]),
+          lastName: tempChannel.name
+        });
       } catch (err) {
         console.error('[VOICE ERROR] Failed to create or move to temporary channel:', err);
+      }
+    }
+
+    // Track participants joining an existing temp VC
+    if (newState.channelId && !member.user?.bot) {
+      const sess = sessionParticipants.get(newState.channelId);
+      if (sess) {
+        sess.users.add(member.id);
+        if (newState.channel?.name) sess.lastName = newState.channel.name;
       }
     }
 
@@ -92,6 +111,35 @@ module.exports = {
           if (oldChannel.members.size === 0 || (meta && remainingHumans.length === 0)) {
             if (oldChannel.members.size === 0) {
               try {
+                // Voice Session Recap if session lasted >= 15 minutes
+                const sess = sessionParticipants.get(oldChannel.id);
+                const startedAt = sess?.startedAt || meta?.createdAt || 0;
+                const mins = startedAt ? Math.round((Date.now() - startedAt) / 60000) : 0;
+                const squadIds = sess ? [...sess.users] : [];
+                sessionParticipants.delete(oldChannel.id);
+
+                if (mins >= 15 && squadIds.length >= 1) {
+                  const recapCh = await resolveChannel(guild, 'daily_checkin_channel_id', ['general']);
+                  if (recapCh) {
+                    const hrs = Math.floor(mins / 60);
+                    const durText = hrs > 0 ? `${hrs}h ${mins % 60}m` : `${mins}m`;
+                    await recapCh.send({
+                      embeds: [
+                        new EmbedBuilder()
+                          .setColor(0x5865F2)
+                          .setTitle('🎙️ Voice Session Recap')
+                          .setDescription(
+                            `**Room:** ${sess?.lastName || oldChannel.name}\n` +
+                            `**Duration:** **${durText}**\n` +
+                            `**Squad (${squadIds.length}):** ${squadIds.slice(0, 12).map(id => `<@${id}>`).join(', ')}`
+                          )
+                          .setFooter({ text: 'GGs! Room cleaned up automatically.' })
+                          .setTimestamp()
+                      ]
+                    }).catch(() => {});
+                  }
+                }
+
                 await oldChannel.delete('Temporary voice channel cleaned up');
                 await deleteTempChannelRecord(oldChannel.id);
               } catch (err) {

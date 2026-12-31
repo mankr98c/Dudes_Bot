@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const db = require('../db');
+const { getBadgesForUser } = require('../utils/badges');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -119,6 +120,11 @@ module.exports = {
     if (p.genshin_uid) fields.push({ name: '✨ Genshin UID', value: `\`${p.genshin_uid}\``, inline: true });
     if (p.fortnite_id) fields.push({ name: '🏆 Fortnite Epic ID', value: `\`${p.fortnite_id}\``, inline: true });
     if (p.bgmi_id) fields.push({ name: '📱 BGMI ID', value: `\`${p.bgmi_id}\``, inline: true });
+
+    const badges = await getBadgesForUser(interaction.guildId, user.id);
+    if (badges.length) {
+      fields.push({ name: '🎖️ Badges', value: badges.join(' • '), inline: false });
+    }
 
     const embed = new EmbedBuilder()
       .setColor(0x00B4D8)

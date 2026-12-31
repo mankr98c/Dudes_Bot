@@ -40,7 +40,8 @@ function buildReadmeEmbeds() {
     .setColor(0x22C55E)
     .setTitle('🍿 Community, XP & Fun')
     .setDescription(
-      '• **`/event`** — Schedule Movie Nights, Anime Watchparties, or Gaming sessions with **Going / Maybe / Can\'t** RSVPs + 15-min reminder pings.\n' +
+      '• **`/event`** — Movie/Anime/Gaming scheduler (RSVPs + 15m reminder).\n' +
+      '• **`/watchlist`** & **`/recommend`** — Shared Movie/Anime backlog & AI mood picks.\n' +
       '• **`/poll`** — Button-based polls (2–5 options, live bar chart, optional auto-close).\n' +
       '• **`/rank`** & **`/leaderboard`** — Earn XP from chatting (15–25 XP/msg, 60s cooldown) & voice chat (10 XP/min). Auto-unlocks Level **5 / 10 / 20 / 35 / 50** roles!\n' +
       '• **`/economy daily | balance | coinflip | blackjack | shop | buy-color`** — Daily coins & streaks, mini-games, and custom color roles (500 coins).\n' +
@@ -52,6 +53,7 @@ function buildReadmeEmbeds() {
       '• **`/afk [reason]`** — Auto-reply when pinged while away.\n' +
       '• **`/remind me | list`** — Personal reminders (DM or channel ping).\n' +
       '• **`/tournament create | start | win`** — Single-elimination game night brackets.\n' +
+      '• **`/tictactoe`**, **`/duel`** & **`/rep`** — Button mini-games & +1 teammate karma.\n' +
       '• **`/help`** — Private quick command reference for any member.\n' +
       '• **Clips, Suggestions & Starboard** — Posts in `#clips-and-highlights` / `#suggestions` get `⬆️`/`⬇️` voting + threads, and ⭐ reactions send top messages to `#hall-of-fame`!'
     );
@@ -63,7 +65,7 @@ function buildReadmeEmbeds() {
       '• **`/setup-roles`**, **`/setup-rules`**, **`/setup-tickets`**, **`/setup-readme`** — Post interactive server panels.\n' +
       '• **`/setup-server [apply]`** — Preview or safely create missing recommended categories & channels.\n' +
       '• **`/config`** — Pin channels (`welcome`, `mod-logs`, `clips`, `suggestions`, `level-up`, `daily-checkin`, `news`, `anime`), set auto-role, toggle AutoMod/level roles, set Genshin region, or create a live **Members: N** counter.\n' +
-      '• **`/mod timeout | kick | ban | clear`** — Moderation actions logged to `#mod-logs`.\n' +
+      '• **`/mod timeout | kick | ban | clear`**, **`/lock`**, **`/unlock`** — Moderation & channel lockdown logged to `#mod-logs`.\n' +
       '• **`/giveaway start`** — Button-entry giveaways with automatic random winner selection.\n' +
       '• **`/feeds add-anime | add-youtube | add-news | list | remove | check-now`** — Live AniList episode alerts, YouTube uploads, Epic Free Games & game news (every 15 min).\n' +
       '• **`/clip-winner`** — Manually tally top clips or suggestions.\n' +

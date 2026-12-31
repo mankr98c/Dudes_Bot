@@ -192,11 +192,11 @@ module.exports = {
       createdAt: now
     };
 
-    const msg = await interaction.reply({
+    await interaction.reply({
       embeds: [buildPollEmbed(poll)],
-      components: buildPollComponents(poll),
-      fetchReply: true
+      components: buildPollComponents(poll)
     });
+    const msg = await interaction.fetchReply();
 
     poll.messageId = msg.id;
     await savePoll(poll);

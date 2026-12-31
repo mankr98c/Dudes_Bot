@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const db = require('../db');
 const { getUserXP, xpForLevel, progressBar } = require('../utils/xp');
+const { getBadgesForUser } = require('../utils/badges');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -31,6 +32,7 @@ module.exports = {
     const needed = Math.max(1, nextXP - floorXP);
     const bar = progressBar(intoLevel, needed, 14);
     const voiceHours = (Number(data.voice_minutes || 0) / 60).toFixed(1);
+    const badges = await getBadgesForUser(interaction.guildId, user.id, data);
 
     const embed = new EmbedBuilder()
       .setColor(0x5865F2)
@@ -42,7 +44,8 @@ module.exports = {
         { name: '✨ Total XP', value: `**${currentXP.toLocaleString()}**`, inline: true },
         { name: '📊 Progress to Next Level', value: `\`${bar}\` ${intoLevel}/${needed} XP` },
         { name: '💬 Messages', value: `**${Number(data.messages || 0)}**`, inline: true },
-        { name: '🎙️ Voice Time', value: `**${voiceHours} hrs** (${Number(data.voice_minutes || 0)}m)`, inline: true }
+        { name: '🎙️ Voice Time', value: `**${voiceHours} hrs** (${Number(data.voice_minutes || 0)}m)`, inline: true },
+        { name: '🎖️ Badges', value: badges.length ? badges.join(' • ') : '_Keep chatting & gaming to unlock badges!_' }
       )
       .setFooter({ text: 'THE DUDES • Chat & VC Leveling' })
       .setTimestamp();

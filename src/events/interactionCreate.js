@@ -21,6 +21,9 @@ const { handleTriviaButton } = require('../commands/trivia');
 const { handleTicketButton } = require('../commands/tickets');
 const { handleTournamentButton } = require('../commands/tournament');
 const { handleTeamSplitButton } = require('../commands/teamSplit');
+const { handleWatchlistButton } = require('../commands/watchlist');
+const { handleTTTButton } = require('../commands/tictactoe');
+const { handleDuelButton } = require('../commands/duel');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -185,6 +188,39 @@ module.exports = {
         } catch (err) {
           console.error('[TEAM-SPLIT BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to update team split.');
+        }
+        return;
+      }
+
+      // C7. Watchlist Buttons
+      if (customId.startsWith('wl_watched_')) {
+        try {
+          await handleWatchlistButton(interaction);
+        } catch (err) {
+          console.error('[WATCHLIST BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update watchlist.');
+        }
+        return;
+      }
+
+      // C8. Tic-Tac-Toe Buttons
+      if (customId.startsWith('ttt_')) {
+        try {
+          await handleTTTButton(interaction);
+        } catch (err) {
+          console.error('[TTT BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update game.');
+        }
+        return;
+      }
+
+      // C9. RPS Duel Buttons
+      if (customId.startsWith('duel_') && !customId.startsWith('duel_done_')) {
+        try {
+          await handleDuelButton(interaction);
+        } catch (err) {
+          console.error('[DUEL BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to lock in move.');
         }
         return;
       }

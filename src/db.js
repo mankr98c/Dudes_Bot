@@ -293,6 +293,24 @@ async function initDB() {
         champion_id TEXT,
         created_at BIGINT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS watchlist (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        added_by TEXT NOT NULL,
+        watched BOOLEAN DEFAULT FALSE,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS user_rep (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        rep INTEGER NOT NULL DEFAULT 0,
+        last_given_at BIGINT DEFAULT 0,
+        PRIMARY KEY (guild_id, user_id)
+      );
     `);
 
     ready = true;

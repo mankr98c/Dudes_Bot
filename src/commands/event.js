@@ -237,13 +237,13 @@ module.exports = {
       createdAt: now
     };
 
-    const msg = await interaction.reply({
+    await interaction.reply({
       content: pingText || undefined,
       embeds: [buildEventEmbed(ev)],
       components: buildEventComponents(false),
-      allowedMentions: { roles: allowedRoles },
-      fetchReply: true
+      allowedMentions: { roles: allowedRoles }
     });
+    const msg = await interaction.fetchReply();
 
     ev.messageId = msg.id;
     await saveEvent(ev);

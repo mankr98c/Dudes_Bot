@@ -162,11 +162,11 @@ module.exports = {
       createdAt: now
     };
 
-    const msg = await interaction.reply({
+    await interaction.reply({
       embeds: [buildGiveawayEmbed(gw)],
-      components: buildGiveawayComponents(false),
-      fetchReply: true
+      components: buildGiveawayComponents(false)
     });
+    const msg = await interaction.fetchReply();
 
     gw.messageId = msg.id;
     await saveGiveaway(gw);

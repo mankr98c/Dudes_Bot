@@ -170,11 +170,11 @@ module.exports = {
       );
       const t = { ...ins.rows[0], players: [interaction.user.id], rounds: [] };
 
-      const msg = await interaction.reply({
+      await interaction.reply({
         embeds: [buildTournamentEmbed(t)],
-        components: buildTournamentComponents(t),
-        fetchReply: true
+        components: buildTournamentComponents(t)
       });
+      const msg = await interaction.fetchReply();
       await db.query('UPDATE tournaments SET message_id = $1 WHERE id = $2', [msg.id, t.id]);
       return;
     }

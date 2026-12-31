@@ -121,13 +121,13 @@ module.exports = {
       createdAt: now
     };
 
-    const replyMsg = await interaction.reply({
+    await interaction.reply({
       content: pingContent || undefined,
       embeds: [buildLFGEmbed(session)],
       components: buildLFGComponents(session),
-      allowedMentions: { roles: allowedRoles, users: [interaction.user.id] },
-      fetchReply: true
+      allowedMentions: { roles: allowedRoles, users: [interaction.user.id] }
     });
+    const replyMsg = await interaction.fetchReply();
 
     session.messageId = replyMsg.id;
     await saveLFG(session);

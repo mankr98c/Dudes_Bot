@@ -33,7 +33,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ---
 
-## 📋 All 35 Slash Commands
+## 📋 All 42 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -62,6 +62,11 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/build <game> <character>` | Generate a structured build/loadout card (Genshin, Valo, Apex, Fortnite, Mobile) |
 | `/coach [question] [screenshot]` | AI coaching feedback from a question or attached screenshot |
 | `/summarize [messages]` | Summarize the last 10–100 messages in a channel |
+| `/watchlist add\|list\|pick\|remove` | Shared Movie & Anime backlog for Movie Nights |
+| `/recommend <type> <vibe>` | AI Movie or Anime picks tailored to your vibe |
+| `/rep give\|check\|leaderboard` | Daily +1 clutch/good-teammate karma points |
+| `/tictactoe @opponent` | Playable 3×3 button Tic-Tac-Toe game |
+| `/duel @opponent [bet]` | Secret Rock-Paper-Scissors duel (optional coin bet) |
 
 ### Admin & Moderation
 | Command | Description |
@@ -74,6 +79,8 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/setup-server [apply]` | Preview or create missing recommended categories & channels (non-destructive) |
 | `/config view\|set-channel\|set-auto-role\|set-automod\|set-level-roles\|set-genshin-region\|set-starboard-threshold\|create-counter` | Configure channels, AutoMod, auto-role, level roles, region, starboard & member counter |
 | `/mod timeout\|kick\|ban\|clear` | Moderation actions with automatic `#mod-logs` entries |
+| `/lock [channel] [reason]` | Lock a text channel for `@everyone` |
+| `/unlock [channel]` | Unlock a text channel for `@everyone` |
 | `/giveaway start` | Launch a button-entry giveaway with auto winner selection |
 | `/feeds add-anime\|add-youtube\|add-news\|list\|remove\|check-now` | Manage live AniList, YouTube, Epic Free Games & news alerts |
 | `/clip-winner [kind] [days]` | Tally top-voted clips or suggestions |
