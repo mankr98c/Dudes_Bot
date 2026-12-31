@@ -3,73 +3,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>THE DUDES — Server Hub</title>
+  <title>THE DUDES // CYBERDECK HUB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0e14; --card: #131823; --border: #232b3d;
-      --text: #e6edf7; --muted: #8b9bb4; --accent: #5865f2;
-      --green: #22c55e; --amber: #f59e0b; --pink: #e11d48; --cyan: #38bdf8;
+      --bg: #050712; --bg2: #0c0820; --card: rgba(11, 14, 28, 0.88);
+      --border: rgba(0, 240, 255, 0.28); --border-hot: rgba(255, 0, 144, 0.55);
+      --text: #f4f7ff; --muted: #8ea4c8;
+      --yellow: #fcee0a; --cyan: #00f0ff; --magenta: #ff0090;
+      --acid: #05ffa1; --violet: #b026ff; --crimson: #ff2a6d;
+      --clip: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #18203a 0%, var(--bg) 45%);
-      color: var(--text); min-height: 100vh; padding: 24px 16px 64px;
+      font-family: "Chakra Petch", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(255, 0, 144, 0.16) 0%, transparent 45%),
+        radial-gradient(ellipse at 88% 8%, rgba(0, 240, 255, 0.14) 0%, transparent 45%),
+        linear-gradient(155deg, #04060f 0%, #0b0720 55%, #160626 100%);
+      color: var(--text); min-height: 100vh; padding: 26px 16px 72px; position: relative;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background: repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 3px);
+    }
+    .wrap { max-width: 1140px; margin: 0 auto; position: relative; z-index: 1; }
     header {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 16px; flex-wrap: wrap; margin-bottom: 24px;
-      padding: 18px 22px; background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      gap: 16px; flex-wrap: wrap; margin-bottom: 24px; padding: 20px 24px;
+      background: linear-gradient(120deg, rgba(10, 12, 26, 0.94), rgba(22, 8, 36, 0.92));
+      border: 1px solid var(--cyan); border-left: 5px solid var(--yellow);
+      clip-path: var(--clip);
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.14), inset 0 0 24px rgba(255, 0, 144, 0.07);
     }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .brand img { width: 52px; height: 52px; border-radius: 14px; background: #1e2638; }
-    .brand h1 { font-size: 1.45rem; }
-    .brand p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .brand { display: flex; align-items: center; gap: 16px; }
+    .brand img {
+      width: 58px; height: 58px; border-radius: 6px; background: #0d1226;
+      border: 2px solid var(--cyan); box-shadow: 0 0 16px rgba(0, 240, 255, 0.45);
+      object-fit: cover;
+    }
+    .brand h1 {
+      font-size: 1.65rem; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--yellow); text-shadow: 0 0 12px rgba(252, 238, 10, 0.4);
+    }
+    .brand p {
+      font-family: "Share Tech Mono", monospace; color: var(--cyan);
+      font-size: 0.85rem; margin-top: 3px; letter-spacing: 1px;
+    }
     .pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-      border-radius: 999px; font-size: 0.8rem; font-weight: 600;
-      background: rgba(34, 197, 94, 0.14); color: var(--green); border: 1px solid rgba(34,197,94,.3);
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+      font-family: "Share Tech Mono", monospace; font-size: 0.8rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1px;
+      background: rgba(5, 255, 161, 0.12); color: var(--acid);
+      border: 1px solid var(--acid); box-shadow: 0 0 14px rgba(5, 255, 161, 0.2);
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
     }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 22px; }
-    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
-    .stat .label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.6px; }
-    .stat .val { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .stat {
+      background: var(--card); border: 1px solid var(--border);
+      border-top: 2px solid var(--yellow); padding: 14px 16px;
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      transition: border-color .2s, box-shadow .2s, transform .2s;
+    }
+    .stat:hover { border-color: var(--cyan); box-shadow: 0 0 16px rgba(0, 240, 255, 0.22); transform: translateY(-2px); }
+    .stat .label {
+      font-family: "Share Tech Mono", monospace; color: var(--muted);
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.4px;
+    }
+    .stat .val {
+      font-size: 1.55rem; font-weight: 700; margin-top: 4px;
+      color: var(--cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
     .tab {
-      background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+      background: rgba(12, 16, 32, 0.88); color: var(--muted);
+      border: 1px solid var(--border); padding: 9px 15px; cursor: pointer;
+      font-family: "Chakra Petch", sans-serif; font-weight: 700; font-size: 0.86rem;
+      letter-spacing: 0.8px; text-transform: uppercase;
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      transition: all .18s ease;
     }
-    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
-    .panel h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .tab:hover { color: var(--cyan); border-color: var(--cyan); }
+    .tab.active {
+      background: linear-gradient(90deg, var(--magenta), var(--violet));
+      color: #fff; border-color: var(--magenta);
+      box-shadow: 0 0 16px rgba(255, 0, 144, 0.45);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 14px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); padding: 18px 20px;
+      clip-path: var(--clip); position: relative;
+      box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.04);
+    }
+    .panel h2 {
+      font-size: 1.05rem; margin-bottom: 12px; letter-spacing: 1.2px;
+      text-transform: uppercase; color: var(--yellow);
+      border-bottom: 1px solid rgba(252, 238, 10, 0.22); padding-bottom: 8px;
+    }
     .row {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid rgba(0, 240, 255, 0.1); gap: 10px;
     }
     .row:last-child { border-bottom: none; }
-    .sub { color: var(--muted); font-size: 0.82rem; }
-    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: rgba(88,101,242,.18); color: #a5b4fc; }
-    .badge.win { background: rgba(34,197,94,.16); color: var(--green); }
-    .badge.loss { background: rgba(225,29,72,.18); color: #fb7185; }
-    .tag { display: inline-block; background: #1e2638; border: 1px solid var(--border); padding: 4px 8px; border-radius: 7px; font-size: 0.78rem; margin: 4px 4px 0 0; }
+    .sub { color: var(--muted); font-size: 0.82rem; font-family: "Share Tech Mono", monospace; }
+    .badge {
+      padding: 3px 10px; font-family: "Share Tech Mono", monospace; font-size: 0.74rem;
+      font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;
+      background: rgba(0, 240, 255, 0.14); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.45);
+    }
+    .badge.win { background: rgba(5, 255, 161, 0.14); color: var(--acid); border-color: rgba(5, 255, 161, 0.45); }
+    .badge.loss { background: rgba(255, 42, 109, 0.18); color: #ff7aa8; border-color: rgba(255, 42, 109, 0.55); }
+    .tag {
+      display: inline-block; background: rgba(22, 16, 44, 0.9);
+      border: 1px solid rgba(176, 38, 255, 0.45); color: #e9d5ff;
+      padding: 4px 9px; font-family: "Share Tech Mono", monospace; font-size: 0.76rem; margin: 4px 4px 0 0;
+    }
     .hidden { display: none; }
-    .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+    .empty { color: var(--muted); padding: 18px 0; text-align: center; font-family: "Share Tech Mono", monospace; }
     .sort-bar { display: flex; gap: 8px; }
     .sort-btn, .btn {
-      background: #1a2130; color: var(--text); border: 1px solid var(--border);
-      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
-      text-decoration: none; display: inline-block;
+      background: rgba(12, 18, 38, 0.92); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 13px; cursor: pointer; font-family: "Chakra Petch", sans-serif;
+      font-size: 0.82rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase;
+      text-decoration: none; display: inline-block; transition: all .15s;
     }
-    .sort-btn.active { background: var(--cyan); color: #06101b; border-color: var(--cyan); }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.danger { background: rgba(225,29,72,.2); border-color: var(--pink); color: #fda4af; }
+    .sort-btn.active { background: var(--yellow); color: #050712; border-color: var(--yellow); box-shadow: 0 0 12px rgba(252, 238, 10, 0.4); }
+    .btn.primary { background: linear-gradient(90deg, var(--cyan), #38bdf8); border-color: var(--cyan); color: #050712; }
+    .btn.primary:hover { box-shadow: 0 0 14px rgba(0, 240, 255, 0.45); }
+    .btn.danger { background: rgba(255, 42, 109, 0.18); border-color: var(--crimson); color: #ff8ab2; }
     input, select {
-      background: #0f141e; color: var(--text); border: 1px solid var(--border);
-      padding: 7px 10px; border-radius: 8px; font-size: 0.88rem;
+      background: #070b18; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 10px; font-family: "Share Tech Mono", monospace; font-size: 0.85rem;
     }
-    label.field { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    label.field { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(0, 240, 255, 0.1); }
   </style>
 </head>
 <body>
@@ -79,7 +154,7 @@
         <img id="serverIcon" src="" alt="" />
         <div>
           <h1 id="serverName">THE DUDES</h1>
-          <p>Gaming &amp; Community Hub • Live Bot Dashboard</p>
+          <p>// NIGHT_CITY CYBERDECK • LIVE BOT TELEMETRY</p>
         </div>
       </div>
       <div class="pill" id="statusPill">● Connecting...</div>
