@@ -33,8 +33,10 @@ const { handlePredictButton } = require('../commands/predict');
 const { handleReadyCheckButton } = require('../commands/readyCheck');
 const { handleIntroButton, handleIntroModal } = require('../commands/intro');
 const { handleDuoButton } = require('../commands/duo');
-const { handleCalendarButton } = require('../commands/calendar');
-const { handlePlaylistButton } = require('../commands/playlist');
+const { handleCalendarButton, handleCalendarModal } = require('../commands/calendar');
+const { handlePlaylistButton, handlePlaylistSelect, handlePlaylistModal } = require('../commands/playlist');
+const { handleCyberwareButton, handleCyberwareModal } = require('../commands/cyberware');
+const { handleEntranceButton, handleEntranceModal } = require('../commands/entrance');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -97,6 +99,34 @@ module.exports = {
           console.error('[INTRO MODAL ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to post your intro card.');
         }
+      } else if (interaction.customId === 'cwmodal_title') {
+        try {
+          await handleCyberwareModal(interaction);
+        } catch (err) {
+          console.error('[CYBERWARE MODAL ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update title.');
+        }
+      } else if (interaction.customId === 'calmodal_add') {
+        try {
+          await handleCalendarModal(interaction);
+        } catch (err) {
+          console.error('[CALENDAR MODAL ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to add countdown.');
+        }
+      } else if (interaction.customId === 'plmodal_add') {
+        try {
+          await handlePlaylistModal(interaction);
+        } catch (err) {
+          console.error('[PLAYLIST MODAL ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to add track.');
+        }
+      } else if (interaction.customId === 'entmodal_set') {
+        try {
+          await handleEntranceModal(interaction);
+        } catch (err) {
+          console.error('[ENTRANCE MODAL ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to save entrance line.');
+        }
       }
       return;
     }
@@ -118,6 +148,21 @@ module.exports = {
         } catch (err) {
           console.error('[TRANSFER SELECT ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to transfer ownership.');
+        }
+      }
+      return;
+    }
+
+    // ----------------------------------------------------
+    // 3b. String Select Menus (Playlist genre filter)
+    // ----------------------------------------------------
+    if (interaction.isStringSelectMenu()) {
+      if (interaction.customId === 'pl_filter') {
+        try {
+          await handlePlaylistSelect(interaction);
+        } catch (err) {
+          console.error('[PLAYLIST SELECT ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to filter playlist.');
         }
       }
       return;
@@ -338,24 +383,46 @@ module.exports = {
         return;
       }
 
-      // C18. Calendar Remind Me Buttons
-      if (customId.startsWith('cal_rem_')) {
+      // C18. Calendar Buttons (Remind, Add, Refresh)
+      if (customId.startsWith('cal_')) {
         try {
           await handleCalendarButton(interaction);
         } catch (err) {
           console.error('[CALENDAR BUTTON ERROR]', err);
-          await safeEphemeralReply(interaction, '⚠️ Failed to set reminder.');
+          await safeEphemeralReply(interaction, '⚠️ Failed to handle calendar button.');
         }
         return;
       }
 
-      // C19. Playlist Upvote Buttons
-      if (customId.startsWith('pl_up_')) {
+      // C19. Playlist Buttons (Upvote, Add, Random)
+      if (customId.startsWith('pl_')) {
         try {
           await handlePlaylistButton(interaction);
         } catch (err) {
           console.error('[PLAYLIST BUTTON ERROR]', err);
-          await safeEphemeralReply(interaction, '⚠️ Failed to update track upvote.');
+          await safeEphemeralReply(interaction, '⚠️ Failed to handle playlist button.');
+        }
+        return;
+      }
+
+      // C20. Cyberware Storefront Buttons
+      if (customId.startsWith('cw_')) {
+        try {
+          await handleCyberwareButton(interaction);
+        } catch (err) {
+          console.error('[CYBERWARE BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to process Cyberware action.');
+        }
+        return;
+      }
+
+      // C21. VC Entrance Banner Buttons
+      if (customId.startsWith('ent_')) {
+        try {
+          await handleEntranceButton(interaction);
+        } catch (err) {
+          console.error('[ENTRANCE BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update entrance banner.');
         }
         return;
       }

@@ -16,6 +16,11 @@ const { getBalance, setDaily } = require('../utils/economyHelper');
 const { VALORANT_MAPS, APEX_DROPS, FORTNITE_DROPS, pickRandom } = require('../utils/gameData');
 const triviaCmd = require('./trivia');
 const helpCmd = require('./help');
+const { buildShopPayload } = require('./cyberware');
+const { buildDuoCardPayload } = require('./duo');
+const { buildCalendarPayload } = require('./calendar');
+const { buildPlaylistPayload } = require('./playlist');
+const { buildEntrancePayload } = require('./entrance');
 
 function buildHubPayload() {
   const embed = new EmbedBuilder()
@@ -47,7 +52,8 @@ function buildHubPayload() {
     new ButtonBuilder().setCustomId('hub_random').setLabel('Random Drop').setEmoji('🎲').setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId('hub_daily').setLabel('Daily Coins').setEmoji('💰').setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId('ticket_open').setLabel('Support').setEmoji('🎫').setStyle(ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId('hub_help').setLabel('All Commands').setEmoji('📖').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId('hub_help').setLabel('All Commands').setEmoji('📖').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('hub_more').setLabel('More').setEmoji('⚡').setStyle(ButtonStyle.Primary)
   );
 
   return { embeds: [embed], components: [row1, row2] };
@@ -190,6 +196,52 @@ async function handleHubButton(interaction) {
 
   if (action === 'help') {
     return helpCmd.execute(interaction);
+  }
+
+  if (action === 'more') {
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('hub_cyberware').setLabel('Cyberware').setEmoji('🛠️').setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId('hub_duo').setLabel('My Duo').setEmoji('🤝').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('hub_calendar').setLabel('Calendar').setEmoji('🗓️').setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId('hub_playlist').setLabel('Playlist').setEmoji('🎧').setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId('hub_entrance').setLabel('VC Entrance').setEmoji('⚡').setStyle(ButtonStyle.Secondary)
+    );
+    return interaction.reply({
+      content: '⚡ **More Interactive Tools** — tap any button to open its live panel:',
+      components: [row],
+      flags: MessageFlags.Ephemeral
+    });
+  }
+
+  if (action === 'cyberware') {
+    if (!db.isDBReady()) return interaction.reply({ content: '⚠️ Database offline.', flags: MessageFlags.Ephemeral });
+    const payload = await buildShopPayload(guildId, user.id);
+    return interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+  }
+
+  if (action === 'duo') {
+    if (!db.isDBReady()) return interaction.reply({ content: '⚠️ Database offline.', flags: MessageFlags.Ephemeral });
+    const payload = await buildDuoCardPayload(guildId, user.id, true);
+    if (!payload) return interaction.reply({ content: '🤝 No duo linked yet! Run `/duo pair partner:@friend`.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ embeds: payload.embeds, components: payload.components, flags: MessageFlags.Ephemeral });
+  }
+
+  if (action === 'calendar') {
+    if (!db.isDBReady()) return interaction.reply({ content: '⚠️ Database offline.', flags: MessageFlags.Ephemeral });
+    const payload = await buildCalendarPayload(guildId);
+    return interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+  }
+
+  if (action === 'playlist') {
+    if (!db.isDBReady()) return interaction.reply({ content: '⚠️ Database offline.', flags: MessageFlags.Ephemeral });
+    const payload = await buildPlaylistPayload(guildId, null);
+    return interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+  }
+
+  if (action === 'entrance') {
+    if (!db.isDBReady()) return interaction.reply({ content: '⚠️ Database offline.', flags: MessageFlags.Ephemeral });
+    const payload = await buildEntrancePayload(guildId, user, interaction.member);
+    return interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
   }
 }
 
