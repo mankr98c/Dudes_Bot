@@ -272,6 +272,21 @@ module.exports = {
           throw err;
         }
 
+        // Require #rules acceptance (Verified role) before adding self-assign roles
+        const verifiedRole = guild.roles.cache.find(
+          r => !r.managed && r.id !== guild.id && r.name.toLowerCase() === 'verified'
+        );
+        if (
+          verifiedRole &&
+          !member.roles.cache.has(verifiedRole.id) &&
+          !member.permissions.has(PermissionFlagsBits.Administrator)
+        ) {
+          const rulesCh = guild.rulesChannelId ? `<#${guild.rulesChannelId}>` : '#rules';
+          return interaction.editReply({
+            content: `⚠️ Please read ${rulesCh} and click **✅ I Agree** first to unlock role selection & server channels!`
+          });
+        }
+
         const { role: targetRole } = await getOrCreateRole(guild, customId, roleConf);
 
         if (!targetRole) {

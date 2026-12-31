@@ -7,6 +7,7 @@ const {
 } = require('discord.js');
 const db = require('../db');
 const { NEWS_SOURCES, resolveAnime, checkAllFeeds } = require('../services/feeds');
+const { updateSetting } = require('../utils/settings');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -58,6 +59,12 @@ module.exports = {
     )
     .addSubcommand(sub =>
       sub.setName('check-now').setDescription('Run an immediate check on all feeds for this server')
+    )
+    .addSubcommand(sub =>
+      sub
+        .setName('pings')
+        .setDescription('Toggle auto-pinging game roles on Valorant/Apex/Genshin/Fortnite news')
+        .addBooleanOption(o => o.setName('enabled').setDescription('Ping matching game role on news posts').setRequired(true))
     ),
 
   async execute(interaction) {
@@ -148,6 +155,17 @@ module.exports = {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const sent = await checkAllFeeds(interaction.client, interaction.guildId);
       return interaction.editReply({ content: `✅ Feed check complete. Posted **${sent}** new update(s).` });
+    }
+
+    if (sub === 'pings') {
+      const enabled = interaction.options.getBoolean('enabled');
+      await updateSetting(interaction.guildId, 'feed_role_pings', enabled);
+      return interaction.reply({
+        content: enabled
+          ? '🔔 Game role auto-pings on news feeds are now **enabled**.'
+          : '🔕 Game role auto-pings on news feeds are now **disabled**.',
+        flags: MessageFlags.Ephemeral
+      });
     }
   }
 };

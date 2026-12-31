@@ -1,4 +1,4 @@
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, AttachmentBuilder } = require('discord.js');
 const db = require('../db');
 const { buildLFGEmbed, buildLFGComponents, activeLFGs } = require('../utils/lfgHelper');
 const { buildEventEmbed, buildEventComponents, activeEvents } = require('../commands/event');
@@ -9,6 +9,8 @@ const { getSettings, updateSetting, resolveChannel } = require('../utils/setting
 const { checkAllFeeds } = require('./feeds');
 const { checkDeafenedMembers } = require('../utils/deafenTracker');
 const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai');
+const { updateLFGBoard } = require('./lfgBoard');
+const { renderLevelUpCard, renderMvpCard } = require('../utils/cardGenerator');
 
 let timer = null;
 let ticking = false;
@@ -207,10 +209,24 @@ async function awardVoiceXP(client) {
           const levelChannel = await resolveChannel(guild, 'level_up_channel_id', []);
           if (levelChannel) {
             const bonus = result.unlockedRoles.length > 0 ? `\nUnlocked role(s): **${result.unlockedRoles.join(', ')}**!` : '';
-            levelChannel.send({
-              content: `🎉 GG <@${member.id}>! You reached **Level ${result.newLevel}** from voice chat!${bonus}`,
-              allowedMentions: { users: [member.id] }
-            }).catch(() => {});
+            try {
+              const png = await renderLevelUpCard({
+                username: member.displayName || member.user.username,
+                level: result.newLevel,
+                unlockedRoles: result.unlockedRoles,
+                avatarUrl: member.user.displayAvatarURL({ extension: 'png', size: 256 })
+              });
+              await levelChannel.send({
+                content: `🎉 GG <@${member.id}>! Leveled up in voice chat!${bonus}`,
+                files: [new AttachmentBuilder(png, { name: 'level-up.png' })],
+                allowedMentions: { users: [member.id] }
+              });
+            } catch {
+              levelChannel.send({
+                content: `🎉 GG <@${member.id}>! You reached **Level ${result.newLevel}** from voice chat!${bonus}`,
+                allowedMentions: { users: [member.id] }
+              }).catch(() => {});
+            }
           }
         }
       } catch {}
@@ -326,7 +342,7 @@ async function processDailyAndWeekly(client) {
           const lines = res.rows.map((r, i) =>
             `${medals[i]} <@${r.author_id}> — Score **${r.score}** (⬆️ ${r.upvotes} / ⬇️ ${r.downvotes}) • [Jump](${r.jump_url})`
           );
-          await clipsCh.send({
+          const payload = {
             embeds: [
               new EmbedBuilder()
                 .setColor(0xF59E0B)
@@ -334,7 +350,21 @@ async function processDailyAndWeekly(client) {
                 .setDescription(lines.join('\n\n'))
                 .setTimestamp()
             ]
-          }).catch(() => {});
+          };
+          try {
+            const top = res.rows[0];
+            const topMember = await guild.members.fetch(top.author_id).catch(() => null);
+            const png = await renderMvpCard({
+              title: 'CLIP OF THE WEEK',
+              subtitle: 'THE DUDEs Highlight Champion',
+              username: topMember?.displayName || topMember?.user?.username || 'Champion',
+              statLabel: 'SCORE',
+              statValue: String(top.score),
+              avatarUrl: topMember?.user?.displayAvatarURL({ extension: 'png', size: 256 })
+            });
+            payload.files = [new AttachmentBuilder(png, { name: 'clip-winner.png' })];
+          } catch {}
+          await clipsCh.send(payload).catch(() => {});
         }
         await updateSetting(guild.id, 'last_clip_winner_week', info.weekStr);
       }
@@ -364,7 +394,7 @@ async function processDailyAndWeekly(client) {
             temperature: 0.85
           });
 
-          await targetCh.send({
+          const wrappedPayload = {
             embeds: [
               new EmbedBuilder()
                 .setColor(0xA855F7)
@@ -373,7 +403,22 @@ async function processDailyAndWeekly(client) {
                 .setFooter({ text: 'Powered by Gemini AI • Every Sunday night' })
                 .setTimestamp()
             ]
-          }).catch(() => {});
+          };
+          if (topXP.rows[0]) {
+            try {
+              const mvp = await guild.members.fetch(topXP.rows[0].user_id).catch(() => null);
+              const png = await renderMvpCard({
+                title: 'WEEKLY MVP',
+                subtitle: 'Top Active Member This Week',
+                username: mvp?.displayName || mvp?.user?.username || 'MVP',
+                statLabel: 'TOTAL XP',
+                statValue: Number(topXP.rows[0].xp || 0).toLocaleString(),
+                avatarUrl: mvp?.user?.displayAvatarURL({ extension: 'png', size: 256 })
+              });
+              wrappedPayload.files = [new AttachmentBuilder(png, { name: 'weekly-mvp.png' })];
+            } catch {}
+          }
+          await targetCh.send(wrappedPayload).catch(() => {});
           await updateSetting(guild.id, 'last_wrapped_week', info.weekStr);
         } catch (err) {
           console.warn('[WRAPPED WARN]', err.message);
@@ -427,6 +472,7 @@ function startScheduler(client) {
       await checkDeafenedMembers(client);
       await awardVoiceXP(client);
       await updateMemberCounters(client);
+      await updateLFGBoard(client);
       if (minuteCounter % 15 === 0) {
         await checkAllFeeds(client);
       }

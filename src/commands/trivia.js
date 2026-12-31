@@ -9,6 +9,7 @@ const {
 const { addCoins } = require('../utils/economyHelper');
 const { awardXP } = require('../utils/xp');
 const { isAIEnabled, generateJSON } = require('../utils/ai');
+const { trackQuestProgress } = require('../utils/quests');
 const config = require('../config');
 
 const activeTrivia = new Map();
@@ -79,6 +80,11 @@ async function handleTriviaButton(interaction) {
     const coins = await addCoins(interaction.guildId, interaction.user.id, 50);
     await awardXP(interaction.guild, interaction.member, 35);
     rewardText = `\n🎁 <@${interaction.user.id}> earned **+50 🪙** & **+35 XP**! (Balance: ${coins.toLocaleString()} 🪙)`;
+    const q = await trackQuestProgress(interaction.guild, interaction.member, 'trivia').catch(() => null);
+    if (q?.completed) {
+      rewardText += `\n✅ Quest complete: **${q.def.label}** (+${q.def.coins} 🪙, +${q.def.xp} XP)` +
+        (q.allDone && q.streak > 0 ? ` • 🔥 Streak **${q.streak}d** (+150 🪙)!` : '');
+    }
   }
 
   const row = new ActionRowBuilder().addComponents(

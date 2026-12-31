@@ -1,10 +1,12 @@
-const { Events } = require('discord.js');
+const { Events, AttachmentBuilder } = require('discord.js');
 const db = require('../db');
 const { awardXP } = require('../utils/xp');
 const { resolveChannel } = require('../utils/settings');
 const { checkAutoMod } = require('../utils/automod');
 const { getAfk, clearAfk } = require('../commands/afk');
 const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai');
+const { renderLevelUpCard } = require('../utils/cardGenerator');
+const { trackQuestProgress } = require('../utils/quests');
 
 const mentionCooldowns = new Map();
 
@@ -91,10 +93,36 @@ module.exports = {
           const bonus = result.unlockedRoles.length > 0
             ? `\nUnlocked role(s): **${result.unlockedRoles.join(', ')}**!`
             : '';
-          target.send({
-            content: `🎉 GG <@${member.id}>! You just reached **Level ${result.newLevel}**!${bonus}`,
+          try {
+            const png = await renderLevelUpCard({
+              username: member.displayName || member.user.username,
+              level: result.newLevel,
+              unlockedRoles: result.unlockedRoles,
+              avatarUrl: member.user.displayAvatarURL({ extension: 'png', size: 256 })
+            });
+            await target.send({
+              content: `🎉 GG <@${member.id}>!${bonus}`,
+              files: [new AttachmentBuilder(png, { name: 'level-up.png' })],
+              allowedMentions: { users: [member.id] }
+            });
+          } catch {
+            target.send({
+              content: `🎉 GG <@${member.id}>! You just reached **Level ${result.newLevel}**!${bonus}`,
+              allowedMentions: { users: [member.id] }
+            }).catch(() => {});
+          }
+        }
+
+        const q = await trackQuestProgress(guild, member, 'messages');
+        if (q?.completed) {
+          const streakLine = q.allDone && q.streak > 0
+            ? ` 🔥 **All 3 Daily Quests done! Streak: ${q.streak}d (+150 🪙 bonus!)**`
+            : '';
+          const note = await channel.send({
+            content: `✅ <@${member.id}> completed quest **${q.def.label}** (+${q.def.coins} 🪙, +${q.def.xp} XP)!${streakLine}`,
             allowedMentions: { users: [member.id] }
-          }).catch(() => {});
+          }).catch(() => null);
+          if (note) setTimeout(() => note.delete().catch(() => {}), 10000);
         }
       } catch (err) {
         console.warn('[XP WARN] Message XP failed:', err.message);

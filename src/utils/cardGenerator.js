@@ -129,7 +129,93 @@ async function renderRankCard({ username, level, rankText, currentXP, intoLevel,
   return renderSvgToPng(svg);
 }
 
+async function renderLevelUpCard({ username, level, unlockedRoles = [], avatarUrl }) {
+  const avatar = await fetchAvatarDataUri(avatarUrl);
+  const safeName = escXml(String(username || 'Player').slice(0, 22));
+  const safeRoles = unlockedRoles.length
+    ? escXml(`Unlocked: ${unlockedRoles.join(', ').slice(0, 48)}`)
+    : 'Keep chatting &amp; squadding up for rewards!';
+
+  const avatarEl = avatar
+    ? `<image href="${avatar}" x="46" y="45" width="130" height="130" clip-path="url(#lvAv)" preserveAspectRatio="xMidYMid slice" />`
+    : `<circle cx="111" cy="110" r="65" fill="#1e293b" /><text x="111" y="124" text-anchor="middle" font-family="sans-serif" font-size="44" font-weight="700" fill="#e2e8f0">${safeName.charAt(0).toUpperCase()}</text>`;
+
+  const svg = `
+  <svg width="820" height="220" viewBox="0 0 820 220" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="lvbg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0b1020" />
+        <stop offset="60%" stop-color="#151e38" />
+        <stop offset="100%" stop-color="#2a1545" />
+      </linearGradient>
+      <linearGradient id="lvring" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#22c55e" />
+        <stop offset="50%" stop-color="#38bdf8" />
+        <stop offset="100%" stop-color="#a855f7" />
+      </linearGradient>
+      <clipPath id="lvAv"><circle cx="111" cy="110" r="65" /></clipPath>
+    </defs>
+    <rect width="820" height="220" rx="22" fill="url(#lvbg)" />
+    <rect x="2" y="2" width="816" height="216" rx="20" fill="none" stroke="url(#lvring)" stroke-width="4" opacity="0.8" />
+    <circle cx="111" cy="110" r="70" fill="none" stroke="url(#lvring)" stroke-width="6" />
+    ${avatarEl}
+    <text x="208" y="76" font-family="sans-serif" font-size="18" font-weight="700" letter-spacing="3" fill="#4ade80">LEVEL UP</text>
+    <text x="208" y="128" font-family="sans-serif" font-size="44" font-weight="800" fill="#f8fafc">${safeName}</text>
+    <text x="208" y="168" font-family="sans-serif" font-size="17" font-weight="600" fill="#cbd5e1">${safeRoles}</text>
+    <rect x="640" y="54" width="144" height="112" rx="20" fill="#22c55e" fill-opacity="0.16" stroke="#22c55e" stroke-width="3" />
+    <text x="712" y="96" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" letter-spacing="2" fill="#86efac">LEVEL</text>
+    <text x="712" y="148" text-anchor="middle" font-family="sans-serif" font-size="52" font-weight="800" fill="#f8fafc">${Number(level) || 1}</text>
+  </svg>`;
+
+  return renderSvgToPng(svg);
+}
+
+async function renderMvpCard({ title = 'WEEKLY MVP', subtitle = 'THE DUDEs', username, statLabel = 'SCORE', statValue = '0', avatarUrl }) {
+  const avatar = await fetchAvatarDataUri(avatarUrl);
+  const safeTitle = escXml(String(title || 'WEEKLY MVP').slice(0, 26).toUpperCase());
+  const safeSub = escXml(String(subtitle || 'THE DUDEs').slice(0, 32));
+  const safeName = escXml(String(username || 'Champion').slice(0, 20));
+  const safeLabel = escXml(String(statLabel || 'SCORE').slice(0, 14).toUpperCase());
+  const safeVal = escXml(String(statValue ?? '0').slice(0, 14));
+
+  const avatarEl = avatar
+    ? `<image href="${avatar}" x="52" y="56" width="158" height="158" clip-path="url(#mvpAv)" preserveAspectRatio="xMidYMid slice" />`
+    : `<circle cx="131" cy="135" r="79" fill="#1e293b" /><text x="131" y="152" text-anchor="middle" font-family="sans-serif" font-size="54" font-weight="700" fill="#fef08a">${safeName.charAt(0).toUpperCase()}</text>`;
+
+  const svg = `
+  <svg width="860" height="270" viewBox="0 0 860 270" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="mvpbg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#140d1d" />
+        <stop offset="55%" stop-color="#1f172a" />
+        <stop offset="100%" stop-color="#2c1d0f" />
+      </linearGradient>
+      <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fde047" />
+        <stop offset="50%" stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#ea580c" />
+      </linearGradient>
+      <clipPath id="mvpAv"><circle cx="131" cy="135" r="79" /></clipPath>
+    </defs>
+    <rect width="860" height="270" rx="24" fill="url(#mvpbg)" />
+    <rect x="3" y="3" width="854" height="264" rx="22" fill="none" stroke="url(#gold)" stroke-width="4" opacity="0.85" />
+    <circle cx="790" cy="40" r="130" fill="#f59e0b" opacity="0.12" />
+    <circle cx="131" cy="135" r="85" fill="none" stroke="url(#gold)" stroke-width="7" />
+    ${avatarEl}
+    <text x="252" y="88" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="4" fill="#fbbf24">${safeTitle}</text>
+    <text x="252" y="148" font-family="sans-serif" font-size="50" font-weight="800" fill="#f8fafc">${safeName}</text>
+    <text x="252" y="192" font-family="sans-serif" font-size="18" font-weight="600" fill="#cbd5e1">${safeSub}</text>
+    <rect x="650" y="72" width="174" height="126" rx="22" fill="#f59e0b" fill-opacity="0.16" stroke="#fbbf24" stroke-width="3" />
+    <text x="737" y="114" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" letter-spacing="2" fill="#fde68a">${safeLabel}</text>
+    <text x="737" y="166" text-anchor="middle" font-family="sans-serif" font-size="40" font-weight="800" fill="#fef9c3">${safeVal}</text>
+  </svg>`;
+
+  return renderSvgToPng(svg);
+}
+
 module.exports = {
   renderWelcomeCard,
-  renderRankCard
+  renderRankCard,
+  renderLevelUpCard,
+  renderMvpCard
 };

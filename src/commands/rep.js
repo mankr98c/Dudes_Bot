@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const db = require('../db');
+const { trackQuestProgress } = require('../utils/quests');
 
 const REP_COOLDOWN_MS = 20 * 60 * 60 * 1000;
 
@@ -56,8 +57,13 @@ module.exports = {
          RETURNING rep`,
         [guildId, target.id]
       );
+      const q = await trackQuestProgress(interaction.guild, interaction.member, 'rep').catch(() => null);
+      const qLine = q?.completed
+        ? `\n✅ Quest complete: **${q.def.label}** (+${q.def.coins} 🪙, +${q.def.xp} XP)` +
+          (q.allDone && q.streak > 0 ? ` • 🔥 Streak **${q.streak}d** (+150 🪙)!` : '')
+        : '';
       return interaction.reply({
-        content: `🤝 <@${user.id}> gave **+1 rep** to <@${target.id}>! Total rep: **${rec.rows[0].rep}**`
+        content: `🤝 <@${user.id}> gave **+1 rep** to <@${target.id}>! Total rep: **${rec.rows[0].rep}**${qLine}`
       });
     }
 

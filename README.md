@@ -8,11 +8,13 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ## ✨ Features Overview
 
-* **🎭 Self-Role Picker (`/setup-roles`)** — Interactive buttons for **Valorant**, **Apex**, **Genshin**, **Fortnite**, **Mobile Games**, **PC & Console**, **Anime Lounge**, **Movies**, and **Server Pings**. Auto-creates missing roles with colors, ignores managed bot/integration roles, and unlocks matching channels.
+* **🎭 Self-Role Picker & Onboarding (`/setup-roles`)** — Native Discord **Onboarding** (6 defaults + 9-role prompt), **`#rules` Agree/Disagree gate** (`Verified` role unlocks the 10 shared channels), and `#pick-roles` buttons for **Valorant**, **Apex**, **Genshin**, **Fortnite**, **Mobile Games**, **PC & Console**, **Anime Lounge**, **Movies**, and **Server Pings**.
+* **⚡ Quick-Actions Hub (`/setup-hub`)** — Interactive button panel (`Find Squad`, `My Rank`, `My Profile`, `Watchlist Pick`, `Play Trivia`, `Random Drop`, `Daily Coins`, `Support`, `All Commands`) pinned in `#chat-with-bots`.
+* **🖼️ PNG Cards (`@resvg/resvg-js`)** — Auto-rendered **Welcome**, **Rank**, **Level-Up**, **Clip of the Week**, and **Weekly MVP** image cards!
 * **🔊 Dynamic "Join To Create" Voice Rooms** — Creates `🎮・<Name>'s Room` when joining `Join To Create`, posts a **Voice Room Control Panel** inside the VC text chat (**Lock/Unlock**, **Hide/Unhide**, **Rename**, **Set Limit**, **Kick**, **Transfer Ownership**, plus **Duo 2 / Apex 3 / Valo 5 / Unlimited** presets), auto-transfers ownership if the owner leaves while others remain, and auto-deletes when empty.
 * **🎯 Dynamic Presence VC Naming** — Automatically renames temp VCs to match the game the owner is playing (e.g., `🎯・Valorant — MANKY`), rate-limited to once per 5 min and paused if manually renamed.
 * **💤 30-Min Deafened Auto-AFK** — Tracks members deafened (`selfDeaf` / `serverDeaf`) in non-AFK voice channels (persists across channel switches, resets on undeafen/leave) and automatically moves them to `💤 AFK`, sets their chat AFK status, and logs to `#mod-logs` after 30 minutes.
-* **🪂 Smart LFG Squad Finder (`/lfg`)** — Auto-pings the matching game role, links the host's current VC, tracks `[Join Squad]` / `[Leave Squad]` / `[Cancel]`, persists in PostgreSQL, and auto-expires.
+* **🪂 Smart LFG Squad Finder & Live Board (`/lfg`)** — Auto-pings the matching game role, adds a clickable **`🔊 Join VC`** button, maintains a pinned auto-updating **Live Squad & Voice Board** in `#lfg`, persists in PostgreSQL, and auto-expires.
 * **⚔️ Team Splitter (`/team-split`)** — Randomly splits everyone in your voice channel into **Team A vs Team B** with **Re-Roll** and **Move to 2 VCs** buttons (temp rooms auto-delete when empty).
 * **👋 Welcome, Auto-Role & Audit Logs** — Welcome banner in `#welcome`, optional auto-role on join, and `#mod-logs` embeds for joins, leaves, deleted/edited messages, and voice channel activity.
 * **🛡️ AutoMod** — Automatically deletes phishing/scam links, unauthorized Discord invites, and mass mentions (6+), logs strikes to Postgres, and auto-timeouts at 3 strikes.
@@ -20,11 +22,11 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 * **📊 Polls & Randomizer (`/poll`, `/random`)** — Live button polls with bar charts & auto-close. Randomizer for Valorant maps/agents, Apex legends/drops, Fortnite drops, or custom lists.
 * **⭐ XP, Leveling & Tier Roles (`/rank`, `/leaderboard`)** — Earn XP from chatting (15–25 XP, 60s cooldown) and voice chat (10 XP/min), with auto-created Level **5 / 10 / 20 / 35 / 50** roles.
 * **🎮 Gamer Profiles (`/profile`)** — Save and share Riot ID, Apex tag, Genshin UID, Fortnite Epic ID, BGMI ID, and bio.
-* **💰 Economy, Mini-Games & Shop (`/economy`, `/trivia`)** — Daily coins with streaks, `/economy coinflip`, `/economy blackjack`, `/trivia` (+50 coins & +35 XP), and custom color role shop (500 coins).
+* **💰 Economy, Daily Quests, Mini-Games & Shop (`/economy`, `/quests`, `/trivia`)** — Daily coins with streaks, 3 daily quests (chat, trivia, `/rep`) with a **+150 🪙** all-3 streak bonus, `/economy coinflip`, `/economy blackjack`, `/trivia` (+50 coins & +35 XP), and custom color role shop (500 coins).
 * **🏆 Tournaments (`/tournament`)** — Button signups + shuffled single-elimination brackets with automatic round advancement.
 * **🎉 Giveaways (`/giveaway`)** — Button-entry giveaways with countdowns and random winner selection.
 * **📖 Quotes, Birthdays, AFK, Reminders & Matches** — `/quote`, `/birthday`, `/afk`, `/remind`, and `/match` win-loss tracking.
-* **📡 Live Feeds (`/feeds`)** — Track anime airing episodes (**AniList**), **YouTube** uploads (RSS), **Epic Games Free Games**, and **Valorant/Apex/Fortnite/Genshin** news (auto-checked every 15 minutes).
+* **📡 Live Feeds (`/feeds`)** — Track anime airing episodes (**AniList**), **YouTube** uploads (RSS), **Epic Games Free Games**, and **Valorant/Apex/Fortnite/Genshin** news with toggleable game-role auto-pings (`/feeds pings`).
 * **✨ Genshin Utilities (`/genshin`)** — Active redeem codes (with HoYoverse direct links) + daily/weekly reset countdowns & resin cap calculator.
 * **🎬 Clips, Suggestions & Starboard (`/clip-winner`)** — Auto-reacts `⬆️`/`⬇️` and opens threads in `#clips-and-highlights` & `#suggestions`, posts Sunday **Clip of the Week** winners, and sends messages with `3+` ⭐ (configurable) to `#hall-of-fame`.
 * **🎫 Tickets (`/setup-tickets`)** — Private support/report channels opened by button, closed with `.txt` transcripts saved to `#mod-logs`.
@@ -33,7 +35,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ---
 
-## 📋 All 44 Slash Commands
+## 📋 All 45 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -49,6 +51,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/rank [user]` | View XP level card, progress bar, messages & voice hours |
 | `/leaderboard [sort]` | Top 10 members by XP or Voice Time |
 | `/economy daily\|balance\|coinflip\|blackjack\|shop\|buy-color` | Coins, streaks, mini-games & custom color role shop |
+| `/quests` | View today’s 3 daily quests, progress bars & all-3 streak bonus |
 | `/trivia` | Gaming & anime trivia button game (+50 coins, +35 XP) |
 | `/tournament create\|start\|win` | Single-elimination game night brackets |
 | `/quote add\|random\|list` | Save and recall server quotes |
@@ -73,7 +76,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | :--- | :--- |
 | `/setup-roles` | Post the interactive game & community self-role button panel |
 | `/sync-role-access [mode] [apply]` | Hide/show game & community text/VC channels based on member roles |
-| `/setup-rules` | Post the official server rules embed |
+| `/setup-rules` | Post the official server rules embed with Agree/Disagree verification buttons |
 | `/setup-readme` | Post the full bot & command guide embeds into a Discord channel |
 | `/setup-hub` | Post the interactive Quick-Actions Hub button panel |
 | `/announce [channel] [ping_role]` | Modal-based styled announcement builder with optional banner & link button |
@@ -84,7 +87,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/lock [channel] [reason]` | Lock a text channel for `@everyone` |
 | `/unlock [channel]` | Unlock a text channel for `@everyone` |
 | `/giveaway start` | Launch a button-entry giveaway with auto winner selection |
-| `/feeds add-anime\|add-youtube\|add-news\|list\|remove\|check-now` | Manage live AniList, YouTube, Epic Free Games & news alerts |
+| `/feeds add-anime\|add-youtube\|add-news\|pings\|list\|remove\|check-now` | Manage live AniList, YouTube, Epic Free Games, news alerts & role pings |
 | `/clip-winner [kind] [days]` | Tally top-voted clips or suggestions |
 
 ---

@@ -1,5 +1,13 @@
 const { EmbedBuilder } = require('discord.js');
 const db = require('../db');
+const { getSettings } = require('../utils/settings');
+
+const NEWS_ROLE_NAMES = {
+  valorant: 'Valorant',
+  apex: 'Apex Legends',
+  genshin: 'Genshin Impact',
+  fortnite: 'Fortnite'
+};
 
 const NEWS_SOURCES = {
   epic_free: { label: 'Epic Games Free Games', type: 'epic_free', color: 0x00B4D8 },
@@ -208,7 +216,22 @@ async function checkAllFeeds(client, guildIdFilter = null) {
             .setURL(item.link || null)
             .setDescription(item.desc || 'Read the full story.')
             .setTimestamp();
-          await channel.send({ embeds: [embed] });
+
+          const payload = { embeds: [embed] };
+          const roleName = NEWS_ROLE_NAMES[feed.target];
+          if (roleName && channel.guild) {
+            const settings = await getSettings(feed.guild_id);
+            if (settings.feed_role_pings !== false) {
+              const role = channel.guild.roles.cache.find(
+                r => !r.managed && r.id !== channel.guild.id && r.name.toLowerCase() === roleName.toLowerCase()
+              );
+              if (role) {
+                payload.content = `<@&${role.id}>`;
+                payload.allowedMentions = { roles: [role.id] };
+              }
+            }
+          }
+          await channel.send(payload);
           await db.query('UPDATE tracked_feeds SET last_item_id = $1 WHERE id = $2', [item.id, feed.id]);
           sentCount++;
         }

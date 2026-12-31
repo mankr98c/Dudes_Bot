@@ -70,6 +70,8 @@ async function initDB() {
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS starboard_threshold INTEGER DEFAULT 3;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS server_tag TEXT DEFAULT 'DUDE';
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS last_wrapped_week TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS lfg_board_message_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS feed_role_pings BOOLEAN DEFAULT TRUE;
 
       ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS custom_name BOOLEAN DEFAULT FALSE;
       ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS last_renamed_at BIGINT DEFAULT 0;
@@ -309,6 +311,27 @@ async function initDB() {
         user_id TEXT NOT NULL,
         rep INTEGER NOT NULL DEFAULT 0,
         last_given_at BIGINT DEFAULT 0,
+        PRIMARY KEY (guild_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS user_quests (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        day TEXT NOT NULL,
+        messages INTEGER NOT NULL DEFAULT 0,
+        trivia INTEGER NOT NULL DEFAULT 0,
+        rep INTEGER NOT NULL DEFAULT 0,
+        claimed_messages BOOLEAN DEFAULT FALSE,
+        claimed_trivia BOOLEAN DEFAULT FALSE,
+        claimed_rep BOOLEAN DEFAULT FALSE,
+        PRIMARY KEY (guild_id, user_id, day)
+      );
+
+      CREATE TABLE IF NOT EXISTS user_quest_streaks (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        streak INTEGER NOT NULL DEFAULT 0,
+        last_completed_day TEXT,
         PRIMARY KEY (guild_id, user_id)
       );
     `);

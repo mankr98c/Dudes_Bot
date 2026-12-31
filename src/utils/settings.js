@@ -27,6 +27,8 @@ const DEFAULT_SETTINGS = (guildId) => ({
   starboard_threshold: 3,
   server_tag: 'DUDE',
   last_wrapped_week: null,
+  lfg_board_message_id: null,
+  feed_role_pings: true,
   updated_at: 0
 });
 
@@ -53,7 +55,9 @@ const ALLOWED_COLUMNS = new Set([
   'starboard_channel_id',
   'starboard_threshold',
   'server_tag',
-  'last_wrapped_week'
+  'last_wrapped_week',
+  'lfg_board_message_id',
+  'feed_role_pings'
 ]);
 
 async function getSettings(guildId) {
