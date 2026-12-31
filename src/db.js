@@ -424,6 +424,53 @@ async function initDB() {
         enabled BOOLEAN DEFAULT TRUE,
         PRIMARY KEY (guild_id, user_id)
       );
+
+      CREATE TABLE IF NOT EXISTS tier_votes (
+        id SERIAL PRIMARY KEY,
+        guild_id TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        item_name TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        tier TEXT NOT NULL,
+        UNIQUE (guild_id, topic, item_name, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS stock_prices (
+        guild_id TEXT NOT NULL,
+        ticker TEXT NOT NULL,
+        price INTEGER NOT NULL DEFAULT 100,
+        prev_price INTEGER NOT NULL DEFAULT 100,
+        updated_at BIGINT NOT NULL,
+        PRIMARY KEY (guild_id, ticker)
+      );
+
+      CREATE TABLE IF NOT EXISTS stock_holdings (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        ticker TEXT NOT NULL,
+        shares INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (guild_id, user_id, ticker)
+      );
+
+      CREATE TABLE IF NOT EXISTS showcases (
+        id SERIAL PRIMARY KEY,
+        message_id TEXT,
+        channel_id TEXT NOT NULL,
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL,
+        image_url TEXT NOT NULL,
+        ratings JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS fortune_claims (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        last_day TEXT NOT NULL,
+        PRIMARY KEY (guild_id, user_id)
+      );
     `);
 
     ready = true;

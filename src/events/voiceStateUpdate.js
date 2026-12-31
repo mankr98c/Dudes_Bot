@@ -12,6 +12,7 @@ const { updateDeafenState } = require('../utils/deafenTracker');
 const { resolveChannel } = require('../utils/settings');
 const { setVoiceChannelStatus, buildVoiceStatusText } = require('../utils/voiceStatus');
 const { maybeSendEntrance } = require('../commands/entrance');
+const { buildVcAwardsComponents } = require('../utils/vcAwards');
 const { EmbedBuilder } = require('discord.js');
 
 // In-memory participant tracker for Voice Session Recaps
@@ -128,6 +129,8 @@ module.exports = {
                   if (recapCh) {
                     const hrs = Math.floor(mins / 60);
                     const durText = hrs > 0 ? `${hrs}h ${mins % 60}m` : `${mins}m`;
+                    const awardId = String(Date.now()) + Math.floor(Math.random() * 100);
+                    const components = squadIds.length >= 2 ? buildVcAwardsComponents(awardId, squadIds) : [];
                     await recapCh.send({
                       embeds: [
                         new EmbedBuilder()
@@ -136,11 +139,13 @@ module.exports = {
                           .setDescription(
                             `**Room:** ${sess?.lastName || oldChannel.name}\n` +
                             `**Duration:** **${durText}**\n` +
-                            `**Squad (${squadIds.length}):** ${squadIds.slice(0, 12).map(id => `<@${id}>`).join(', ')}`
+                            `**Squad (${squadIds.length}):** ${squadIds.slice(0, 12).map(id => `<@${id}>`).join(', ')}` +
+                            (squadIds.length >= 2 ? '\n\n👇 **Vote for Post-VC Awards** (+50 🪙 each)!' : '')
                           )
                           .setFooter({ text: 'GGs! Room cleaned up automatically.' })
                           .setTimestamp()
-                      ]
+                      ],
+                      components
                     }).catch(() => {});
                   }
                 }

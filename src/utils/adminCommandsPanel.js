@@ -78,7 +78,7 @@ const PANELS = [
   },
   {
     key: 'gaming',
-    title: '🎮 PANEL 3/4 — Gaming, Squads & AI (14)',
+    title: '🎮 PANEL 3/4 — Gaming, Squads & AI (15)',
     bannerTitle: 'GAMING & AI DECK',
     bannerSub: 'LFG, ready checks, team splits, stats, Genshin tools & Gemini AI',
     color: 0xFCEE0A,
@@ -98,12 +98,13 @@ const PANELS = [
       { id: 'summarize', label: 'summarize', emoji: '📝', style: 'Secondary', desc: 'AI recap of the last 10–100 messages in any channel.', syntax: '/summarize [messages:30]', example: '/summarize messages:40' },
       { id: 'recommend', label: 'recommend', emoji: '🎯', style: 'Secondary', desc: 'AI Movie or Anime picks tailored to your vibe.', syntax: '/recommend type:<movie|anime> vibe:<text>', example: '/recommend type:anime vibe:"cyberpunk action"' },
       { id: 'roast', label: 'roast', emoji: '🔥', style: 'Danger', desc: 'Friendly AI roast using real XP, VC hours, rep, match record & quotes (blocked by Firewall Shield!).', syntax: '/roast [@user]', example: '/roast @friend' },
-      { id: 'duo', label: 'duo', emoji: '🤝', style: 'Success', desc: 'Pair up with a duo partner, track shared VC synergy & send high-fives.', syntax: '/duo pair | view | break', example: '/duo view', run: 'duo_view' }
+      { id: 'duo', label: 'duo', emoji: '🤝', style: 'Success', desc: 'Pair up with a duo partner, track shared VC synergy & send high-fives.', syntax: '/duo pair | view | break', example: '/duo view', run: 'duo_view' },
+      { id: 'matchmake', label: 'matchmake', emoji: '🧭', style: 'Primary', desc: 'Match online squadmates by game & saved /profile IGN with 1-tap VC spin-up.', syntax: '/matchmake game:<game>', example: '/matchmake game:Valorant' }
     ]
   },
   {
     key: 'community',
-    title: '💰 PANEL 4/4 — Economy, Games, XP & Community (15)',
+    title: '💰 PANEL 4/4 — Economy, Games, XP & Community (21)',
     bannerTitle: 'ECONOMY & GAMES DECK',
     bannerSub: 'XP cards, quests, Cyberware shop, gacha, predictions, playlist & mini-games',
     color: 0x05FFA1,
@@ -124,7 +125,13 @@ const PANELS = [
       { id: 'rep', label: 'rep', emoji: '🙌', style: 'Secondary', desc: 'Give +1 teammate karma (20h cooldown) & view rep leaderboard.', syntax: '/rep give | check | leaderboard', example: '/rep leaderboard' },
       { id: 'watchlist', label: 'watchlist', emoji: '🎬', style: 'Secondary', desc: 'Shared Movie & Anime backlog with random picker and Watched button.', syntax: '/watchlist add | list | pick | remove', example: '/watchlist list' },
       { id: 'playlist', label: 'playlist', emoji: '🎧', style: 'Success', desc: 'Interactive shared music & anime OP library with genre filter, modal add & upvotes.', syntax: '/playlist add | list | random | remove', example: '/playlist list', run: 'playlist_view' },
-      { id: 'quote', label: 'quote', emoji: '💬', style: 'Secondary', desc: 'Save and recall legendary server/VC quotes.', syntax: '/quote add | random | list', example: '/quote random' }
+      { id: 'quote', label: 'quote', emoji: '💬', style: 'Secondary', desc: 'Save and recall legendary server/VC quotes.', syntax: '/quote add | random | list', example: '/quote random' },
+      { id: 'tierlist', label: 'tierlist', emoji: '🖼️', style: 'Primary', desc: 'Vote S/A/B/C/D on any topic & render a shareable Cyberpunk PNG tier list.', syntax: '/tierlist vote | render', example: '/tierlist render topic:"Valorant Agents"' },
+      { id: 'stocks', label: 'stocks', emoji: '📈', style: 'Success', desc: 'Night City fake-coin stock market ($VALO, $APEX, $GNSN, $FRTN, $DUDE).', syntax: '/stocks market | buy | sell | portfolio', example: '/stocks market' },
+      { id: 'bingo', label: 'bingo', emoji: '🎲', style: 'Primary', desc: 'Interactive 5×5 Cyberpunk PNG Bingo card (+200 coins on 5 in a row!).', syntax: '/bingo new [theme:Gaming|Movie]', example: '/bingo new theme:Gaming' },
+      { id: 'showcase', label: 'showcase', emoji: '📸', style: 'Secondary', desc: 'Post setups, skins or builds for 1–5 ⭐ ratings & Top Showcase leaderboard.', syntax: '/showcase post | top', example: '/showcase top' },
+      { id: 'meme', label: 'meme', emoji: '😂', style: 'Secondary', desc: 'Modal-based instant Cyberpunk PNG meme caption studio.', syntax: '/meme [template]', example: '/meme template:nightcity' },
+      { id: 'fortune', label: 'fortune', emoji: '🔮', style: 'Success', desc: 'Daily AI Cyber-Fortune, lucky agent/legend pick & +25..100 coin bonus.', syntax: '/fortune', example: '/fortune' }
     ]
   }
 ];
@@ -159,7 +166,7 @@ async function buildPanelPayload(panel) {
     .setTitle(panel.title)
     .setDescription(`${desc}\n\n👇 **Tap any command button below** for full syntax, examples & 1-tap live actions!`)
     .setImage(`attachment://${panel.key}-banner.png`)
-    .setFooter({ text: 'THE DUDEs // ADMIN-CORE Interactive Command Deck (55 Total)' });
+    .setFooter({ text: 'THE DUDEs // ADMIN-CORE Interactive Command Deck (62 Total)' });
 
   const buttons = panel.commands.map(c =>
     new ButtonBuilder()

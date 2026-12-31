@@ -58,7 +58,8 @@ function buildReadmeEmbeds() {
       '• **`/tournament create | start | win`** — Single-elimination game night brackets.\n' +
       '• **`/tictactoe`**, **`/duel`**, **`/rep`**, **`/gacha`** & **`/predict`** — Mini-games, karma, collectible card pulls & coin predictions!\n' +
       '• **`/ready-check`**, **`/roast`**, **`/intro setup`**, **`/cyberware`** — Squad roll calls, AI roasts, intro cards, perk shop (2× XP, shields, custom titles) & `#counting`!\n' +
-      '• **`/duo`**, **`/calendar`**, **`/playlist`**, **`/entrance`** — Squad partner synergy, patch countdowns, shared music library & VC entrance banners!\n' +
+      '• **`/duo`**, **`/calendar`**, **`/playlist`**, **`/entrance`**, **`/matchmake`** — Squad synergy, countdowns, music vault, VC banners & matchmaking!\n' +
+      '• **`/tierlist`**, **`/stocks`**, **`/bingo`**, **`/showcase`**, **`/meme`**, **`/fortune`** — PNG tier lists, fake stocks, Bingo, setup battles, meme studio & daily fortunes!\n' +
       '• **Surprise Drops & Daily Debates** — Active `#general` spawns Supply Drop Crates, Mini-Boss Raids & daily Would You Rather threads!\n' +
       '• **`/tag on | off | set`** — Boost-free server tag nickname prefix.\n' +
       '• **`/help`** — Private quick command reference for any member.\n' +

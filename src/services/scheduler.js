@@ -13,6 +13,7 @@ const { updateLFGBoard } = require('./lfgBoard');
 const { renderLevelUpCard, renderMvpCard } = require('../utils/cardGenerator');
 const { postDailyTopics } = require('./dailyTopic');
 const { runHealthWatchdog } = require('./watchdog');
+const { driftStockPrices } = require('../commands/stocks');
 
 let timer = null;
 let ticking = false;
@@ -541,6 +542,7 @@ function startScheduler(client) {
       }
       if (minuteCounter % 30 === 0) {
         await runHealthWatchdog(client);
+        await driftStockPrices(client);
       }
       if (minuteCounter % 60 === 0) {
         await processBirthdays(client);

@@ -38,6 +38,13 @@ const { handlePlaylistButton, handlePlaylistSelect, handlePlaylistModal } = requ
 const { handleCyberwareButton, handleCyberwareModal } = require('../commands/cyberware');
 const { handleEntranceButton, handleEntranceModal } = require('../commands/entrance');
 const { handleCmdRefButton, handleCmdRunButton } = require('../utils/adminCommandsPanel');
+const { handleTierListButton } = require('../commands/tierlist');
+const { handleStockButton } = require('../commands/stocks');
+const { handleBingoSelect } = require('../commands/bingo');
+const { handleShowcaseButton } = require('../commands/showcase');
+const { handleMemeModal } = require('../commands/meme');
+const { handleMatchmakeButton } = require('../commands/matchmake');
+const { handleVcAwardButton, handleVcAwardPick } = require('../utils/vcAwards');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -128,6 +135,13 @@ module.exports = {
           console.error('[ENTRANCE MODAL ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to save entrance line.');
         }
+      } else if (interaction.customId.startsWith('mememodal_')) {
+        try {
+          await handleMemeModal(interaction);
+        } catch (err) {
+          console.error('[MEME MODAL ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to render meme.');
+        }
       }
       return;
     }
@@ -164,6 +178,13 @@ module.exports = {
         } catch (err) {
           console.error('[PLAYLIST SELECT ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to filter playlist.');
+        }
+      } else if (interaction.customId.startsWith('bng_')) {
+        try {
+          await handleBingoSelect(interaction);
+        } catch (err) {
+          console.error('[BINGO SELECT ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update bingo card.');
         }
       }
       return;
@@ -446,6 +467,38 @@ module.exports = {
           console.error('[CMDRUN BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to run command action.');
         }
+        return;
+      }
+
+      // C23. Tier List, Stocks, Showcase, Matchmake & Post-VC Awards
+      if (customId.startsWith('tl_')) {
+        try { await handleTierListButton(interaction); }
+        catch (err) { console.error('[TIERLIST ERROR]', err); await safeEphemeralReply(interaction, '⚠️ Failed to record tier vote.'); }
+        return;
+      }
+      if (customId.startsWith('stk_')) {
+        try { await handleStockButton(interaction); }
+        catch (err) { console.error('[STOCKS ERROR]', err); await safeEphemeralReply(interaction, '⚠️ Failed to trade stock.'); }
+        return;
+      }
+      if (customId.startsWith('sc_')) {
+        try { await handleShowcaseButton(interaction); }
+        catch (err) { console.error('[SHOWCASE ERROR]', err); await safeEphemeralReply(interaction, '⚠️ Failed to save rating.'); }
+        return;
+      }
+      if (customId.startsWith('mm_')) {
+        try { await handleMatchmakeButton(interaction); }
+        catch (err) { console.error('[MATCHMAKE ERROR]', err); await safeEphemeralReply(interaction, '⚠️ Failed to spin up VC.'); }
+        return;
+      }
+      if (customId.startsWith('vcawvote_')) {
+        try { await handleVcAwardPick(interaction); }
+        catch (err) { console.error('[VCAW PICK ERROR]', err); await safeEphemeralReply(interaction, '⚠️ Failed to record vote.'); }
+        return;
+      }
+      if (customId.startsWith('vcaw_')) {
+        try { await handleVcAwardButton(interaction); }
+        catch (err) { console.error('[VCAW ERROR]', err); await safeEphemeralReply(interaction, '⚠️ Failed to open awards vote.'); }
         return;
       }
 

@@ -36,7 +36,7 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 
 ---
 
-## 📋 All 55 Slash Commands
+## 📋 All 62 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -81,6 +81,13 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/calendar view\|add\|remove` | Patch/reset/event countdown board with 1-tap Remind Me buttons |
 | `/playlist add\|list\|random\|remove` | Shared music & anime OP library with genre tags & upvotes |
 | `/entrance set\|off\|preview` | Custom opt-in VC jack-in entrance banner (2m cooldown) |
+| `/tierlist vote\|render` | Collaborative S/A/B/C/D Cyberpunk PNG tier list |
+| `/stocks market\|buy\|sell\|portfolio` | Night City server-coin stock market (`$VALO`, `$APEX`, `$GNSN`, `$FRTN`, `$DUDE`) |
+| `/bingo new [theme]` | Interactive 5×5 Cyberpunk PNG Bingo card (+200 coins on Bingo) |
+| `/showcase post\|top` | Setup, skin & build screenshots with 1–5 ⭐ ratings |
+| `/meme [template]` | Instant Cyberpunk PNG meme caption studio |
+| `/fortune` | Daily AI Cyber-Fortune, lucky pick & coin bonus |
+| `/matchmake <game>` | Smart online squad finder with 1-tap VC spin-up |
 
 ### Admin & Moderation
 | Command | Description |
