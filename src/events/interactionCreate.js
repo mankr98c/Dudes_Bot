@@ -26,6 +26,7 @@ const { handleTTTButton } = require('../commands/tictactoe');
 const { handleDuelButton } = require('../commands/duel');
 const { handleHubButton } = require('../commands/setupHub');
 const { handleAnnounceModal } = require('../commands/announce');
+const { handleRulesButton } = require('../commands/setupRules');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -241,6 +242,17 @@ module.exports = {
         } catch (err) {
           console.error('[HUB BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to run quick action.');
+        }
+        return;
+      }
+
+      // C11. Rules Agree / Disagree Buttons
+      if (customId === 'rules_agree' || customId === 'rules_disagree') {
+        try {
+          await handleRulesButton(interaction);
+        } catch (err) {
+          console.error('[RULES BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update your verification role. Please contact staff.');
         }
         return;
       }
