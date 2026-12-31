@@ -32,6 +32,7 @@ function buildReadmeEmbeds() {
       '• **`/team-split [game]`** — Shuffle everyone in your VC into Team A vs Team B (+ Move to 2 VCs).\n' +
       '• **`/genshin timers`** — Daily/weekly reset countdowns + resin cap calculator (`resin_now`).\n' +
       '• **`/genshin codes`** — Live active redeem codes with direct HoYoverse links.\n' +
+      '• **`/ask`**, **`/build`**, **`/coach`** *(+ screenshot!)* — Gemini AI gaming/anime help, build cards & coaching.\n' +
       '• **`/server-info`** — Live member counts, channels, and boost status.'
     );
 
@@ -43,7 +44,9 @@ function buildReadmeEmbeds() {
       '• **`/poll`** — Button-based polls (2–5 options, live bar chart, optional auto-close).\n' +
       '• **`/rank`** & **`/leaderboard`** — Earn XP from chatting (15–25 XP/msg, 60s cooldown) & voice chat (10 XP/min). Auto-unlocks Level **5 / 10 / 20 / 35 / 50** roles!\n' +
       '• **`/economy daily | balance | coinflip | blackjack | shop | buy-color`** — Daily coins & streaks, mini-games, and custom color roles (500 coins).\n' +
-      '• **`/trivia`** — Gaming & anime trivia (**+50 coins & +35 XP**).\n' +
+      '• **`/trivia`** — Gaming & anime trivia (**+50 coins & +35 XP**; infinite AI mode!).\n' +
+      '• **`/summarize [messages]`** — AI chat recap (*"What did I miss?"*).\n' +
+      '• **`@THE DUDE\'S Bot`** — Reply naturally when mentioned in chat (Gemini AI).\n' +
       '• **`/quote add | random | list`** — Save legendary VC moments.\n' +
       '• **`/birthday set | list | clear`** — Automatic yearly birthday shoutouts.\n' +
       '• **`/afk [reason]`** — Auto-reply when pinged while away.\n' +

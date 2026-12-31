@@ -69,6 +69,7 @@ async function initDB() {
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS starboard_channel_id TEXT;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS starboard_threshold INTEGER DEFAULT 3;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS server_tag TEXT DEFAULT 'DUDE';
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS last_wrapped_week TEXT;
 
       ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS custom_name BOOLEAN DEFAULT FALSE;
       ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS last_renamed_at BIGINT DEFAULT 0;

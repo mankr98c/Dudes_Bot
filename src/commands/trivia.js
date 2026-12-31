@@ -8,6 +8,8 @@ const {
 } = require('discord.js');
 const { addCoins } = require('../utils/economyHelper');
 const { awardXP } = require('../utils/xp');
+const { isAIEnabled, generateJSON } = require('../utils/ai');
+const config = require('../config');
 
 const activeTrivia = new Map();
 
@@ -25,6 +27,40 @@ const QUESTIONS = [
   { q: 'In Genshin Impact, what element is Zhongli?', options: ['Electro', 'Geo', 'Pyro', 'Anemo'], ans: 1, cat: 'Genshin' },
   { q: 'Which anime studio animated Demon Slayer?', options: ['MAPPA', 'Ufotable', 'Wit Studio', 'Bones'], ans: 1, cat: 'Anime' }
 ];
+
+async function fetchAITrivia(category) {
+  const picked = category === 'Random'
+    ? ['Valorant', 'Apex Legends', 'Genshin Impact', 'Fortnite', 'BGMI', 'Anime'][Math.floor(Math.random() * 6)]
+    : category;
+
+  const data = await generateJSON({
+    model: config.geminiFastModel,
+    prompt: `Generate ONE fun, factually accurate multiple-choice trivia question about ${picked}.
+Return STRICT JSON:
+{ "q": "question text", "options": ["opt A", "opt B", "opt C", "opt D"], "ans": 0, "cat": "${picked}" }
+Where "ans" is the 0-based index (0..3) of the correct answer. Options must be short (<=60 chars).`,
+    maxTokens: 250,
+    temperature: 0.9,
+    timeoutMs: 8000
+  });
+
+  if (
+    !data?.q ||
+    !Array.isArray(data.options) ||
+    data.options.length !== 4 ||
+    typeof data.ans !== 'number' ||
+    data.ans < 0 ||
+    data.ans > 3
+  ) {
+    throw new Error('Malformed AI trivia JSON');
+  }
+  return {
+    q: String(data.q).slice(0, 300),
+    options: data.options.map(o => String(o).slice(0, 75)),
+    ans: data.ans,
+    cat: `${picked} (AI)`
+  };
+}
 
 async function handleTriviaButton(interaction) {
   const [, msgKey, choiceStr] = interaction.customId.split('_');
@@ -77,10 +113,43 @@ module.exports = {
   handleTriviaButton,
   data: new SlashCommandBuilder()
     .setName('trivia')
-    .setDescription('Quick gaming & anime trivia — win coins & XP!'),
+    .setDescription('Gaming & anime trivia (infinite AI questions when Gemini is set!)')
+    .addStringOption(o =>
+      o
+        .setName('category')
+        .setDescription('Pick a category (default: Random)')
+        .addChoices(
+          { name: '🎲 Random', value: 'Random' },
+          { name: '🎯 Valorant', value: 'Valorant' },
+          { name: '🪂 Apex Legends', value: 'Apex Legends' },
+          { name: '✨ Genshin Impact', value: 'Genshin Impact' },
+          { name: '🏆 Fortnite', value: 'Fortnite' },
+          { name: '📱 BGMI', value: 'BGMI' },
+          { name: '⛩️ Anime', value: 'Anime' }
+        )
+        .setRequired(false)
+    ),
 
   async execute(interaction) {
-    const q = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+    const category = interaction.options.getString('category') || 'Random';
+    await interaction.deferReply();
+
+    let q = null;
+    if (isAIEnabled()) {
+      try {
+        q = await fetchAITrivia(category);
+      } catch (err) {
+        console.warn('[AI TRIVIA FALLBACK]', err.message);
+      }
+    }
+    if (!q) {
+      const pool = category === 'Random'
+        ? QUESTIONS
+        : QUESTIONS.filter(x => x.cat.toLowerCase().includes(category.split(' ')[0].toLowerCase()));
+      const source = pool.length > 0 ? pool : QUESTIONS;
+      q = source[Math.floor(Math.random() * source.length)];
+    }
+
     const key = String(Date.now()) + Math.floor(Math.random() * 1000);
     activeTrivia.set(key, { q, answered: false });
 
@@ -98,6 +167,6 @@ module.exports = {
       )
     );
 
-    return interaction.reply({ embeds: [embed], components: [row] });
+    return interaction.editReply({ embeds: [embed], components: [row] });
   }
 };

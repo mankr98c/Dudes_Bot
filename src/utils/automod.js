@@ -2,9 +2,30 @@ const { PermissionFlagsBits } = require('discord.js');
 const db = require('../db');
 const { getSettings } = require('./settings');
 const { sendAuditLog, buildAuditEmbed } = require('./auditLog');
+const { isAIEnabled, generateJSON } = require('./ai');
+const config = require('../config');
 
 const INVITE_REGEX = /(https?:\/\/)?(www\.)?(discord\.(gg|io|me|li)|discordapp\.com\/invite|discord\.com\/invite)\/[a-zA-Z0-9-]+/i;
 const SCAM_REGEX = /(free\s*nitro|steam\s*gift|dlscord|discorcl|disc0rd|airdrop.*nitro|crypto.*giveaway|@everyone.*http)/i;
+const BORDERLINE_TOXIC_REGEX = /\b(kill yourself|kys|idiot|stupid|trash|stfu|fuck you|bastard|moron|hate you|shut up)\b/i;
+
+async function aiIsRealToxicity(content) {
+  if (!isAIEnabled()) return null;
+  try {
+    const verdict = await generateJSON({
+      model: config.geminiFastModel,
+      prompt: `Classify this Discord gaming server message as genuine severe harassment/hate/self-harm threat vs. harmless friendly gaming banter.
+Message: "${content.slice(0, 300).replace(/"/g, "'")}"
+Return STRICT JSON: { "action": "flag" | "allow", "reason": "short 3-6 words" }`,
+      maxTokens: 80,
+      temperature: 0.1,
+      timeoutMs: 5000
+    });
+    return verdict;
+  } catch {
+    return null;
+  }
+}
 
 async function checkAutoMod(message) {
   if (!message.guild || message.author.bot || !message.member) return false;
@@ -27,6 +48,11 @@ async function checkAutoMod(message) {
     violation = { rule: 'invite_spam', label: 'Unauthorized Discord invite link' };
   } else if (message.mentions.users.size + message.mentions.roles.size >= 6) {
     violation = { rule: 'mass_mention', label: 'Mass mention spam (6+ mentions)' };
+  } else if (isAIEnabled() && BORDERLINE_TOXIC_REGEX.test(content)) {
+    const verdict = await aiIsRealToxicity(content);
+    if (verdict?.action === 'flag') {
+      violation = { rule: 'ai_toxicity', label: `Toxic / Harassment (${verdict.reason || 'AI flagged'})` };
+    }
   }
 
   if (!violation) return false;

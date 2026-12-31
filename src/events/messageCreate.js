@@ -4,6 +4,9 @@ const { awardXP } = require('../utils/xp');
 const { resolveChannel } = require('../utils/settings');
 const { checkAutoMod } = require('../utils/automod');
 const { getAfk, clearAfk } = require('../commands/afk');
+const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai');
+
+const mentionCooldowns = new Map();
 
 module.exports = {
   name: Events.MessageCreate,
@@ -42,6 +45,36 @@ module.exports = {
         }
       }
     } catch {}
+
+    // 0c. Reply naturally when directly @mentioned (when GEMINI_API_KEY is configured)
+    try {
+      const botId = message.client?.user?.id;
+      if (botId && isAIEnabled() && message.mentions.users.has(botId) && !message.mentions.everyone) {
+        const lastAt = mentionCooldowns.get(message.author.id) || 0;
+        if (Date.now() - lastAt >= 8000) {
+          const cleanText = message.content.replace(new RegExp(`<@!?${botId}>`, 'g'), '').trim();
+          if (cleanText.length > 0) {
+            mentionCooldowns.set(message.author.id, Date.now());
+            const recent = await channel.messages.fetch({ limit: 6 }).catch(() => null);
+            const context = recent
+              ? [...recent.values()].reverse().filter(m => m.id !== message.id && m.content?.trim())
+                  .map(m => `${m.member?.displayName || m.author.username}: ${m.content.slice(0, 180)}`).join('\n')
+              : '';
+            const prompt = context
+              ? `Recent chat:\n${context}\n\n${message.member?.displayName || message.author.username} asks you directly: ${cleanText}`
+              : cleanText;
+            channel.sendTyping().catch(() => {});
+            const reply = await generateText({ prompt, maxTokens: 350, temperature: 0.75 });
+            await message.reply({
+              content: truncateForDiscord(reply, 1900),
+              allowedMentions: { repliedUser: false }
+            }).catch(() => {});
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('[AI MENTION WARN]', err.message);
+    }
 
     // 1. Award Text XP (15–25 XP per message, 60s cooldown)
     if (member) {

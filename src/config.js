@@ -6,6 +6,9 @@ module.exports = {
   guildId: process.env.GUILD_ID,
   joinToCreateChannelId: process.env.JOIN_TO_CREATE_CHANNEL_ID,
   databaseUrl: process.env.DATABASE_URL,
+  geminiApiKey: process.env.GEMINI_API_KEY,
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+  geminiFastModel: process.env.GEMINI_FAST_MODEL || 'gemini-3.5-flash-lite',
 
   // XP level reward roles (created/assigned automatically when levelRolesEnabled is true)
   levelTiers: [

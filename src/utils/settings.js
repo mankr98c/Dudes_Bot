@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS = (guildId) => ({
   starboard_channel_id: null,
   starboard_threshold: 3,
   server_tag: 'DUDE',
+  last_wrapped_week: null,
   updated_at: 0
 });
 
@@ -51,7 +52,8 @@ const ALLOWED_COLUMNS = new Set([
   'alerts_channel_id',
   'starboard_channel_id',
   'starboard_threshold',
-  'server_tag'
+  'server_tag',
+  'last_wrapped_week'
 ]);
 
 async function getSettings(guildId) {

@@ -28,11 +28,12 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 * **✨ Genshin Utilities (`/genshin`)** — Active redeem codes (with HoYoverse direct links) + daily/weekly reset countdowns & resin cap calculator.
 * **🎬 Clips, Suggestions & Starboard (`/clip-winner`)** — Auto-reacts `⬆️`/`⬇️` and opens threads in `#clips-and-highlights` & `#suggestions`, posts Sunday **Clip of the Week** winners, and sends messages with `3+` ⭐ (configurable) to `#hall-of-fame`.
 * **🎫 Tickets (`/setup-tickets`)** — Private support/report channels opened by button, closed with `.txt` transcripts saved to `#mod-logs`.
+* **🤖 Gemini AI Features (`/ask`, `/build`, `/coach`, `/summarize`)** — Gaming/anime Q&A, structured build cards, screenshot coaching, chat summaries, `@mention` replies (with context & 8s cooldown), infinite AI `/trivia`, context-aware AutoMod toxicity filtering, 3-line ticket summaries, and Sunday **Weekly Server Wrapped** recaps *(set `GEMINI_API_KEY` on Railway)*.
 * **🌐 Web Dashboard & Admin Panel** — Live **VC & Active LFG** status, Leaderboard, Gamer Profiles, Events, Giveaways, Match History, Quote Wall, plus an **Admin** tab supporting **Discord OAuth2** login (`Manage Server` / Owner) or `DASHBOARD_ADMIN_KEY`.
 
 ---
 
-## 📋 All 31 Slash Commands
+## 📋 All 35 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -57,6 +58,10 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/remind me\|list` | Personal reminders (DM or channel ping) |
 | `/match log\|stats\|history` | Track match wins/losses, scores & win rates |
 | `/server-info` | Display server stats, member count & boosts |
+| `/ask <question>` | Ask the Gemini AI gaming & anime assistant |
+| `/build <game> <character>` | Generate a structured build/loadout card (Genshin, Valo, Apex, Fortnite, Mobile) |
+| `/coach [question] [screenshot]` | AI coaching feedback from a question or attached screenshot |
+| `/summarize [messages]` | Summarize the last 10–100 messages in a channel |
 
 ### Admin & Moderation
 | Command | Description |
@@ -89,6 +94,11 @@ PORT=8080                       # Auto-injected on Railway for the web dashboard
 DISCORD_CLIENT_SECRET=          # Enable Discord OAuth2 login (redirect: <PUBLIC_URL>/auth/callback)
 DASHBOARD_ADMIN_KEY=            # Optional password key header login
 SESSION_SECRET=                 # Optional HMAC secret for session cookies
+
+# Optional Gemini AI (turns on all AI-assisted features)
+GEMINI_API_KEY=                 # Get a free key at Google AI Studio
+GEMINI_MODEL=gemini-3.8-flash
+GEMINI_FAST_MODEL=gemini-3.5-flash-lite
 ```
 
 Optional role ID overrides (leave empty to auto-match/create by name):

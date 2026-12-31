@@ -12,6 +12,8 @@ const {
 const db = require('../db');
 const { getSettings, updateSetting } = require('../utils/settings');
 const { sendAuditLog, buildAuditEmbed } = require('../utils/auditLog');
+const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai');
+const config = require('../config');
 
 async function handleTicketButton(interaction) {
   const { customId, guild, member, user, channel } = interaction;
@@ -119,8 +121,23 @@ async function handleTicketButton(interaction) {
         )
       : ['(Could not fetch messages)'];
 
-    const transcript = Buffer.from(lines.join('\n'), 'utf8');
+    const transcriptText = lines.join('\n');
+    const transcript = Buffer.from(transcriptText, 'utf8');
     const attachment = new AttachmentBuilder(transcript, { name: `${channel.name}-transcript.txt` });
+
+    // Optional 3-line AI ticket summary
+    let aiSummary = '';
+    if (isAIEnabled() && lines.length > 1) {
+      try {
+        aiSummary = await generateText({
+          model: config.geminiFastModel,
+          prompt: `Summarize this Discord support ticket in exactly 3 short bullet points (Issue, Key details, Outcome):\n\n${transcriptText.slice(-8000)}`,
+          maxTokens: 200,
+          temperature: 0.3,
+          timeoutMs: 8000
+        });
+      } catch {}
+    }
 
     if (db.isDBReady()) {
       await db.query(`UPDATE tickets SET status = 'closed', closed_at = $1 WHERE channel_id = $2`, [Date.now(), channel.id]);
@@ -131,7 +148,9 @@ async function handleTicketButton(interaction) {
       buildAuditEmbed({
         title: '🔒 Ticket Closed',
         color: 0xEF4444,
-        description: `Ticket **#${channel.name}** closed by <@${member.id}>. Transcript attached below.`,
+        description:
+          `Ticket **#${channel.name}** closed by <@${member.id}>. Transcript attached below.` +
+          (aiSummary ? `\n\n**🤖 AI Summary:**\n${truncateForDiscord(aiSummary, 1000)}` : ''),
         user
       })
     );

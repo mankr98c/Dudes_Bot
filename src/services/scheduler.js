@@ -8,6 +8,7 @@ const { awardXP } = require('../utils/xp');
 const { getSettings, updateSetting, resolveChannel } = require('../utils/settings');
 const { checkAllFeeds } = require('./feeds');
 const { checkDeafenedMembers } = require('../utils/deafenTracker');
+const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai');
 
 let timer = null;
 let ticking = false;
@@ -323,6 +324,47 @@ async function processDailyAndWeekly(client) {
           }).catch(() => {});
         }
         await updateSetting(guild.id, 'last_clip_winner_week', info.weekStr);
+      }
+    }
+
+    // Weekly AI "Server Wrapped" Recap (Sundays at 20:00+ IST when Gemini is enabled)
+    if (isAIEnabled() && info.dow === 0 && info.hour >= 20 && settings.last_wrapped_week !== info.weekStr) {
+      const targetCh = await resolveChannel(guild, 'daily_checkin_channel_id', ['general', 'announcements']);
+      if (targetCh) {
+        try {
+          const [topXP, topVC, matchStats, quoteRow] = await Promise.all([
+            db.query('SELECT user_id, xp, messages FROM user_xp WHERE guild_id = $1 ORDER BY xp DESC LIMIT 3', [guild.id]),
+            db.query('SELECT user_id, voice_minutes FROM user_xp WHERE guild_id = $1 ORDER BY voice_minutes DESC LIMIT 3', [guild.id]),
+            db.query('SELECT game, result, COUNT(*)::int AS cnt FROM matches WHERE guild_id = $1 AND created_at >= $2 GROUP BY game, result', [guild.id, Date.now() - 7 * 24 * 3600 * 1000]),
+            db.query('SELECT content, author_id FROM quotes WHERE guild_id = $1 ORDER BY id DESC LIMIT 1', [guild.id])
+          ]);
+          const nameOf = (id) => guild.members.cache.get(id)?.displayName || `<@${id}>`;
+          const statsText =
+            `Top Chatters: ${topXP.rows.map(r => `${nameOf(r.user_id)} (${r.messages} msgs, ${r.xp} XP)`).join(', ') || 'None'}\n` +
+            `VC Kings: ${topVC.rows.map(r => `${nameOf(r.user_id)} (${r.voice_minutes}m)`).join(', ') || 'None'}\n` +
+            `Matches this week: ${matchStats.rows.map(r => `${r.game} ${r.result}: ${r.cnt}`).join(', ') || 'None'}\n` +
+            `Latest quote: ${quoteRow.rows[0] ? `"${quoteRow.rows[0].content}"` : 'None'}`;
+
+          const recap = await generateText({
+            prompt: `Write a short, hype, fun "Weekly Server Wrapped" recap for THE DUDES Discord gaming crew based on these stats. Keep it under 180 words with emojis and bullet highlights.\n\n${statsText}`,
+            maxTokens: 350,
+            temperature: 0.85
+          });
+
+          await targetCh.send({
+            embeds: [
+              new EmbedBuilder()
+                .setColor(0xA855F7)
+                .setTitle('🎉 THE DUDES — Weekly Server Wrapped')
+                .setDescription(truncateForDiscord(recap, 3900))
+                .setFooter({ text: 'Powered by Gemini AI • Every Sunday night' })
+                .setTimestamp()
+            ]
+          }).catch(() => {});
+          await updateSetting(guild.id, 'last_wrapped_week', info.weekStr);
+        } catch (err) {
+          console.warn('[WRAPPED WARN]', err.message);
+        }
       }
     }
   }
