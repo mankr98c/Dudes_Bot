@@ -72,6 +72,11 @@ async function initDB() {
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS last_wrapped_week TEXT;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS lfg_board_message_id TEXT;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS feed_role_pings BOOLEAN DEFAULT TRUE;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS last_wyr_date TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS counting_channel_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS counting_current INTEGER DEFAULT 0;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS counting_last_user_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS counting_high_score INTEGER DEFAULT 0;
 
       ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS custom_name BOOLEAN DEFAULT FALSE;
       ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS last_renamed_at BIGINT DEFAULT 0;
@@ -332,6 +337,40 @@ async function initDB() {
         user_id TEXT NOT NULL,
         streak INTEGER NOT NULL DEFAULT 0,
         last_completed_day TEXT,
+        PRIMARY KEY (guild_id, user_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS predictions (
+        id SERIAL PRIMARY KEY,
+        message_id TEXT,
+        channel_id TEXT NOT NULL,
+        guild_id TEXT NOT NULL,
+        author_id TEXT NOT NULL,
+        question TEXT NOT NULL,
+        option_a TEXT NOT NULL,
+        option_b TEXT NOT NULL,
+        stake INTEGER NOT NULL DEFAULT 50,
+        bets JSONB NOT NULL DEFAULT '{}'::jsonb,
+        status TEXT NOT NULL DEFAULT 'open',
+        winner TEXT,
+        created_at BIGINT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS gacha_inventory (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        item_name TEXT NOT NULL,
+        rarity INTEGER NOT NULL,
+        count INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (guild_id, user_id, item_name)
+      );
+
+      CREATE TABLE IF NOT EXISTS gacha_pity (
+        guild_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        pity_4 INTEGER NOT NULL DEFAULT 0,
+        pity_5 INTEGER NOT NULL DEFAULT 0,
+        pulls INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (guild_id, user_id)
       );
     `);

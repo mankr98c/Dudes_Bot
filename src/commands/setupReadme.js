@@ -56,7 +56,9 @@ function buildReadmeEmbeds() {
       '• **`/afk [reason]`** — Auto-reply when pinged while away.\n' +
       '• **`/remind me | list`** — Personal reminders (DM or channel ping).\n' +
       '• **`/tournament create | start | win`** — Single-elimination game night brackets.\n' +
-      '• **`/tictactoe`**, **`/duel`** & **`/rep`** — Button mini-games & +1 teammate karma.\n' +
+      '• **`/tictactoe`**, **`/duel`**, **`/rep`**, **`/gacha`** & **`/predict`** — Mini-games, karma, collectible card pulls & coin predictions!\n' +
+      '• **`/ready-check`**, **`/roast`**, **`/intro setup`** — Squad roll calls, AI stats roasts, intro cards w/ Wave button & `#counting`!\n' +
+      '• **Surprise Drops & Daily Debates** — Active `#general` spawns Supply Drop Crates, Mini-Boss Raids & daily Would You Rather threads!\n' +
       '• **`/tag on | off | set`** — Boost-free server tag nickname prefix.\n' +
       '• **`/help`** — Private quick command reference for any member.\n' +
       '• **Clips, Suggestions & Starboard** — Posts in `#clips-and-highlights` / `#suggestions` get `⬆️`/`⬇️` voting + threads, weekly Clip of the Week MVP PNG card, and ⭐ reactions send top messages to `#hall-of-fame`!'

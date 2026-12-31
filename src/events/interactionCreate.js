@@ -27,6 +27,11 @@ const { handleDuelButton } = require('../commands/duel');
 const { handleHubButton } = require('../commands/setupHub');
 const { handleAnnounceModal } = require('../commands/announce');
 const { handleRulesButton } = require('../commands/setupRules');
+const { handleDropButton } = require('../services/dropEvents');
+const { handleTopicButton } = require('../services/dailyTopic');
+const { handlePredictButton } = require('../commands/predict');
+const { handleReadyCheckButton } = require('../commands/readyCheck');
+const { handleIntroButton, handleIntroModal } = require('../commands/intro');
 
 async function safeEphemeralReply(interaction, content) {
   const payload = { content, flags: MessageFlags.Ephemeral };
@@ -81,6 +86,13 @@ module.exports = {
         } catch (err) {
           console.error('[ANNOUNCE MODAL ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to post announcement.');
+        }
+      } else if (interaction.customId === 'intromodal_submit') {
+        try {
+          await handleIntroModal(interaction);
+        } catch (err) {
+          console.error('[INTRO MODAL ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to post your intro card.');
         }
       }
       return;
@@ -253,6 +265,61 @@ module.exports = {
         } catch (err) {
           console.error('[RULES BUTTON ERROR]', err);
           await safeEphemeralReply(interaction, '⚠️ Failed to update your verification role. Please contact staff.');
+        }
+        return;
+      }
+
+      // C12. Drop-In Chat Events (Supply Drop / Boss Raid)
+      if (customId.startsWith('drop_') && !customId.startsWith('drop_done_')) {
+        try {
+          await handleDropButton(interaction);
+        } catch (err) {
+          console.error('[DROP BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to process drop action.');
+        }
+        return;
+      }
+
+      // C13. Daily Debate / Would You Rather Buttons
+      if (customId.startsWith('wyr_')) {
+        try {
+          await handleTopicButton(interaction);
+        } catch (err) {
+          console.error('[TOPIC BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to record vote.');
+        }
+        return;
+      }
+
+      // C14. Prediction Bet Buttons
+      if (customId.startsWith('pred_')) {
+        try {
+          await handlePredictButton(interaction);
+        } catch (err) {
+          console.error('[PREDICT BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to place bet.');
+        }
+        return;
+      }
+
+      // C15. Ready Check Buttons
+      if (customId.startsWith('rc_')) {
+        try {
+          await handleReadyCheckButton(interaction);
+        } catch (err) {
+          console.error('[READYCHECK BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to update ready check.');
+        }
+        return;
+      }
+
+      // C16. Introduce Yourself & Wave Buttons
+      if (customId.startsWith('intro_')) {
+        try {
+          await handleIntroButton(interaction);
+        } catch (err) {
+          console.error('[INTRO BUTTON ERROR]', err);
+          await safeEphemeralReply(interaction, '⚠️ Failed to handle intro button.');
         }
         return;
       }

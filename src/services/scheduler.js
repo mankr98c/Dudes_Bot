@@ -11,6 +11,7 @@ const { checkDeafenedMembers } = require('../utils/deafenTracker');
 const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai');
 const { updateLFGBoard } = require('./lfgBoard');
 const { renderLevelUpCard, renderMvpCard } = require('../utils/cardGenerator');
+const { postDailyTopics } = require('./dailyTopic');
 
 let timer = null;
 let ticking = false;
@@ -479,6 +480,7 @@ function startScheduler(client) {
       if (minuteCounter % 60 === 0) {
         await processBirthdays(client);
         await processDailyAndWeekly(client);
+        await postDailyTopics(client);
       }
     } catch (err) {
       console.error('[SCHEDULER ERROR]', err.message);

@@ -7,6 +7,8 @@ const { getAfk, clearAfk } = require('../commands/afk');
 const { isAIEnabled, generateText, truncateForDiscord } = require('../utils/ai');
 const { renderLevelUpCard } = require('../utils/cardGenerator');
 const { trackQuestProgress } = require('../utils/quests');
+const { handleCountingMessage } = require('../services/counting');
+const { maybeTriggerDrop } = require('../services/dropEvents');
 
 const mentionCooldowns = new Map();
 
@@ -20,6 +22,10 @@ module.exports = {
     // 0. AutoMod protection (phishing, invite spam, mass mentions)
     const blocked = await checkAutoMod(message);
     if (blocked) return;
+
+    // 0a. #counting mini-game channel
+    const counted = await handleCountingMessage(message).catch(() => false);
+    if (counted) return;
 
     // 0b. AFK auto-clear & mention auto-reply
     try {
@@ -165,5 +171,8 @@ module.exports = {
     } catch (err) {
       console.warn('[CLIP/SUGGESTION WARN]', err.message);
     }
+
+    // 3. Surprise Supply Drop / Mini-Boss Raid when #general is active
+    maybeTriggerDrop(message).catch(() => {});
   }
 };

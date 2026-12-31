@@ -31,11 +31,12 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 * **🎬 Clips, Suggestions & Starboard (`/clip-winner`)** — Auto-reacts `⬆️`/`⬇️` and opens threads in `#clips-and-highlights` & `#suggestions`, posts Sunday **Clip of the Week** winners, and sends messages with `3+` ⭐ (configurable) to `#hall-of-fame`.
 * **🎫 Tickets (`/setup-tickets`)** — Private support/report channels opened by button, closed with `.txt` transcripts saved to `#mod-logs`.
 * **🤖 Gemini AI Features (`/ask`, `/build`, `/coach`, `/summarize`)** — Gaming/anime Q&A, structured build cards, screenshot coaching, chat summaries, `@mention` replies (with context & 8s cooldown), infinite AI `/trivia`, context-aware AutoMod toxicity filtering, 3-line ticket summaries, and Sunday **Weekly Server Wrapped** recaps *(set `GEMINI_API_KEY` on Railway)*.
+* **🎉 Interactive Fun** — Surprise **Supply Drops** & **Mini-Boss Raids** in active `#general`, AI **Daily Debates (Would You Rather)** with threads, and the **`#counting`** mini-game channel with high-score tracking.
 * **🌐 Web Dashboard & Admin Panel** — Live **VC & Active LFG** status, Leaderboard, Gamer Profiles, Events, Giveaways, Match History, Quote Wall, plus an **Admin** tab supporting **Discord OAuth2** login (`Manage Server` / Owner) or `DASHBOARD_ADMIN_KEY`.
 
 ---
 
-## 📋 All 45 Slash Commands
+## 📋 All 50 Slash Commands
 
 ### Community & Gaming
 | Command | Description |
@@ -70,6 +71,11 @@ Custom Discord Bot + live Web Dashboard for **THE DUDES** gaming and community s
 | `/rep give\|check\|leaderboard` | Daily +1 clutch/good-teammate karma points |
 | `/tictactoe @opponent` | Playable 3×3 button Tic-Tac-Toe game |
 | `/duel @opponent [bet]` | Secret Rock-Paper-Scissors duel (optional coin bet) |
+| `/predict create\|resolve\|cancel` | Server-coin A vs B prediction bets with live odds & auto-payout |
+| `/gacha pull\|inventory` | Collectible card pulls (3★–5★, pity counter & duplicate refunds) |
+| `/ready-check <game>` | Quick squad roll call with Ready / In 15m / Can't buttons |
+| `/roast [@user]` | Friendly Gemini AI roast using real server stats |
+| `/intro setup` | Post the interactive **Introduce Yourself** modal & Wave button panel |
 
 ### Admin & Moderation
 | Command | Description |

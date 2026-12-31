@@ -29,6 +29,11 @@ const DEFAULT_SETTINGS = (guildId) => ({
   last_wrapped_week: null,
   lfg_board_message_id: null,
   feed_role_pings: true,
+  last_wyr_date: null,
+  counting_channel_id: null,
+  counting_current: 0,
+  counting_last_user_id: null,
+  counting_high_score: 0,
   updated_at: 0
 });
 
@@ -57,7 +62,12 @@ const ALLOWED_COLUMNS = new Set([
   'server_tag',
   'last_wrapped_week',
   'lfg_board_message_id',
-  'feed_role_pings'
+  'feed_role_pings',
+  'last_wyr_date',
+  'counting_channel_id',
+  'counting_current',
+  'counting_last_user_id',
+  'counting_high_score'
 ]);
 
 async function getSettings(guildId) {
