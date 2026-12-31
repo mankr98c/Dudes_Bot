@@ -34,6 +34,9 @@ const DEFAULT_SETTINGS = (guildId) => ({
   counting_current: 0,
   counting_last_user_id: null,
   counting_high_score: 0,
+  in_vc_counter_channel_id: null,
+  count_counter_channel_id: null,
+  extra_counters_updated_at: 0,
   updated_at: 0
 });
 
@@ -67,7 +70,10 @@ const ALLOWED_COLUMNS = new Set([
   'counting_channel_id',
   'counting_current',
   'counting_last_user_id',
-  'counting_high_score'
+  'counting_high_score',
+  'in_vc_counter_channel_id',
+  'count_counter_channel_id',
+  'extra_counters_updated_at'
 ]);
 
 async function getSettings(guildId) {

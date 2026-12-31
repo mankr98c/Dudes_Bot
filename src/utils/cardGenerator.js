@@ -213,9 +213,38 @@ async function renderMvpCard({ title = 'WEEKLY MVP', subtitle = 'THE DUDEs', use
   return renderSvgToPng(svg);
 }
 
+async function renderHeaderBanner({ title, subtitle = '', accentFrom = '#5865f2', accentTo = '#38bdf8' }) {
+  const safeTitle = escXml(String(title || 'THE DUDES').toUpperCase().slice(0, 28));
+  const safeSub = escXml(String(subtitle || '').slice(0, 72));
+  const svg = `
+  <svg width="960" height="200" viewBox="0 0 960 200" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="hbg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#090d1a" />
+        <stop offset="55%" stop-color="#12182e" />
+        <stop offset="100%" stop-color="#1a1230" />
+      </linearGradient>
+      <linearGradient id="hacc" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="${escXml(accentFrom)}" />
+        <stop offset="100%" stop-color="${escXml(accentTo)}" />
+      </linearGradient>
+    </defs>
+    <rect width="960" height="200" rx="22" fill="url(#hbg)" />
+    <rect x="2" y="2" width="956" height="196" rx="20" fill="none" stroke="url(#hacc)" stroke-width="4" opacity="0.8" />
+    <circle cx="880" cy="30" r="120" fill="${escXml(accentFrom)}" opacity="0.16" />
+    <circle cx="110" cy="180" r="100" fill="${escXml(accentTo)}" opacity="0.12" />
+    <rect x="44" y="56" width="8" height="88" rx="4" fill="url(#hacc)" />
+    <text x="72" y="102" font-family="sans-serif" font-size="48" font-weight="800" letter-spacing="3" fill="#f8fafc">${safeTitle}</text>
+    <text x="72" y="140" font-family="sans-serif" font-size="21" font-weight="600" fill="#cbd5e1">${safeSub}</text>
+    <text x="916" y="172" text-anchor="end" font-family="sans-serif" font-size="14" font-weight="700" letter-spacing="3" fill="#64748b">THE DUDES</text>
+  </svg>`;
+  return renderSvgToPng(svg);
+}
+
 module.exports = {
   renderWelcomeCard,
   renderRankCard,
   renderLevelUpCard,
-  renderMvpCard
+  renderMvpCard,
+  renderHeaderBanner
 };

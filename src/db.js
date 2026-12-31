@@ -77,6 +77,9 @@ async function initDB() {
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS counting_current INTEGER DEFAULT 0;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS counting_last_user_id TEXT;
       ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS counting_high_score INTEGER DEFAULT 0;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS in_vc_counter_channel_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS count_counter_channel_id TEXT;
+      ALTER TABLE guild_settings ADD COLUMN IF NOT EXISTS extra_counters_updated_at BIGINT DEFAULT 0;
 
       ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS custom_name BOOLEAN DEFAULT FALSE;
       ALTER TABLE temp_channels ADD COLUMN IF NOT EXISTS last_renamed_at BIGINT DEFAULT 0;

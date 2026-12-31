@@ -255,15 +255,59 @@ async function updateMemberCounters(client) {
       }
     }
 
-    if (now - Number(settings.member_counter_updated_at || 0) < 10 * 60 * 1000) continue;
-    try {
-      const ch = guild.channels.cache.get(counterId)
-        || await guild.channels.fetch(counterId).catch(() => null);
-      if (!ch) continue;
-      const desired = `👥 Members: ${guild.memberCount}`;
-      if (ch.name !== desired) await ch.setName(desired, 'Automatic member counter update');
-      await updateSetting(guild.id, 'member_counter_updated_at', now);
-    } catch {}
+    if (now - Number(settings.member_counter_updated_at || 0) >= 10 * 60 * 1000) {
+      try {
+        const ch = guild.channels.cache.get(counterId)
+          || await guild.channels.fetch(counterId).catch(() => null);
+        if (ch) {
+          const desired = `👥 Members: ${guild.memberCount}`;
+          if (ch.name !== desired) await ch.setName(desired, 'Automatic member counter update');
+          await updateSetting(guild.id, 'member_counter_updated_at', now);
+        }
+      } catch {}
+    }
+
+    // Extra live sidebar counters: "In VC: N" & "Count: N"
+    if (now - Number(settings.extra_counters_updated_at || 0) >= 10 * 60 * 1000) {
+      let inVcId = settings.in_vc_counter_channel_id;
+      let countId = settings.count_counter_channel_id;
+
+      if (!inVcId) {
+        const det = guild.channels.cache.find(c => c.isVoiceBased() && c.name.toLowerCase().includes('in vc:'));
+        if (det) { inVcId = det.id; await updateSetting(guild.id, 'in_vc_counter_channel_id', inVcId); }
+      }
+      if (!countId) {
+        const det = guild.channels.cache.find(c => c.isVoiceBased() && c.name.toLowerCase().includes('count:'));
+        if (det) { countId = det.id; await updateSetting(guild.id, 'count_counter_channel_id', countId); }
+      }
+
+      if (inVcId) {
+        try {
+          const vc = guild.channels.cache.get(inVcId) || await guild.channels.fetch(inVcId).catch(() => null);
+          if (vc) {
+            const liveHumans = guild.voiceStates.cache.filter(
+              vs => vs.channelId && vs.channelId !== guild.afkChannelId && vs.member && !vs.member.user.bot
+            ).size;
+            const desired = `🔊 In VC: ${liveHumans}`;
+            if (vc.name !== desired) await vc.setName(desired, 'Live In VC counter update');
+          }
+        } catch {}
+      }
+
+      if (countId) {
+        try {
+          const cc = guild.channels.cache.get(countId) || await guild.channels.fetch(countId).catch(() => null);
+          if (cc) {
+            const desired = `🔥 Count: ${Number(settings.counting_current || 0)}`;
+            if (cc.name !== desired) await cc.setName(desired, 'Live #counting counter update');
+          }
+        } catch {}
+      }
+
+      if (inVcId || countId) {
+        await updateSetting(guild.id, 'extra_counters_updated_at', now);
+      }
+    }
   }
 }
 
